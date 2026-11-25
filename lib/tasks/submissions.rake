@@ -312,7 +312,7 @@ namespace :submissions do
       next
     end
 
-    delivery.update!(failed_at: nil, failure_reason: nil)
+    disregard_bounce!(delivery)
     Rails.logger.info "Disregarded bounce of delivery with delivery_reference #{delivery_reference}"
   end
 
@@ -354,7 +354,7 @@ namespace :submissions do
       if dry_run
         Rails.logger.info "Would disregard bounce of delivery with delivery_reference #{delivery.delivery_reference} which was created at #{delivery.created_at}"
       else
-        delivery.update!(failed_at: nil, failure_reason: nil)
+        disregard_bounce!(delivery)
         Rails.logger.info "Disregarded bounce of delivery with delivery_reference #{delivery.delivery_reference}"
       end
     end
@@ -557,4 +557,11 @@ def age_in_words(time)
   days, remaining_minutes = total_minutes.divmod(24 * 60)
   hours, minutes = remaining_minutes.divmod(60)
   "#{days}d #{hours}h #{minutes}m"
+end
+
+# We disregard bounces when the email was delivered but the mailbox sent an automatic reply, such as an out of office
+# message, so mark the delivery as delivered. Only failed deliveries are disregarded, so the current time is always
+# after any failure.
+def disregard_bounce!(delivery)
+  delivery.update!(delivered_at: Time.current, failed_at: nil, failure_reason: nil)
 end
