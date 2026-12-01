@@ -394,12 +394,26 @@ namespace :submissions do
     if submissions_to_redeliver.any?
       Rails.logger.info "Found #{submissions_to_redeliver.count} submissions to re-deliver for form ID: #{form_id}"
 
+      draft_delivery_configurations = Api::DeliveryConfigurationResource.from_form(form_id, draft: true)
+      current_delivery_configurations = Api::DeliveryConfigurationResource.from_form(form_id, draft: false)
+
       submissions_to_redeliver.each do |submission|
         if dry_run
           Rails.logger.info "Would re-deliver submission with reference #{submission.reference}"
         else
           Rails.logger.info "Re-delivering submission email for submission with reference #{submission.reference}"
-          submission.deliveries.immediate.email.each do |delivery|
+
+          delivery_configurations = Mode.new(submission.mode).preview_draft? ? draft_delivery_configurations : current_delivery_configurations
+
+          immediate_email_deliveries = delivery_configurations.filter { |c| c.delivery_schedule == "immediate" && c.delivery_method == "email" }
+
+          immediate_email_deliveries.each do |delivery_configuration|
+            delivery = submission.deliveries.create!(
+              delivery_schedule: :immediate,
+              delivery_method: delivery_configuration.delivery_method,
+              formats: delivery_configuration.formats,
+            )
+
             SendSubmissionJob.perform_later(delivery)
           end
         end
