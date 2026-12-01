@@ -241,6 +241,90 @@ RSpec.describe "submissions.rake", type: :task do
     end
   end
 
+  describe "submissions:retry_delivery" do
+    subject(:task) do
+      Rake::Task["submissions:retry_delivery"]
+    end
+
+    let(:dry_run) { "false" }
+    let(:submission) { create :submission, form_id: 1, reference: "submission-reference" }
+    let!(:delivery) { create :delivery, :bounced, submissions: [submission] }
+
+    before do
+      create :delivery, :bounced, submissions: [submission]
+    end
+
+    context "when the delivery is an immediate email delivery" do
+      it "only enqueues a job to send the submission email for the given delivery" do
+        expect {
+          task.invoke(delivery.id.to_s, dry_run)
+        }.to have_enqueued_job.exactly(:once).and have_enqueued_job(SendSubmissionJob).with(delivery)
+      end
+    end
+
+    context "when the delivery is an immediate S3 delivery" do
+      let!(:delivery) { create :delivery, :failed, delivery_method: "s3", submissions: [submission] }
+
+      it "only enqueues a job to upload the submission to S3 for the given delivery" do
+        expect {
+          task.invoke(delivery.id.to_s, dry_run)
+        }.to have_enqueued_job.exactly(:once).and have_enqueued_job(SendS3SubmissionJob).with(delivery)
+      end
+    end
+
+    context "when the delivery is a batch delivery" do
+      let!(:delivery) { create :delivery, :daily_scheduled_delivery, :failed, submissions: [submission] }
+
+      it "aborts without enqueuing a job" do
+        expect {
+          expect {
+            task.invoke(delivery.id.to_s, dry_run)
+          }.to raise_error(SystemExit)
+            .and output("Delivery with ID #{delivery.id} is a daily delivery, only immediate deliveries can be retried\n").to_stderr
+        }.not_to have_enqueued_job
+      end
+    end
+
+    context "when dry_run is true" do
+      let(:dry_run) { "true" }
+
+      it "does not enqueue a job" do
+        expect {
+          task.invoke(delivery.id.to_s, dry_run)
+        }.not_to have_enqueued_job
+      end
+
+      it "logs the delivery that would be retried" do
+        allow(Rails.logger).to receive(:info)
+        expect(Rails.logger).to receive(:info).with("Would retry email delivery with delivery_id: #{delivery.id} and status: failed for submission with reference submission-reference for form with ID: 1")
+
+        task.invoke(delivery.id.to_s, dry_run)
+      end
+    end
+
+    context "when given a delivery reference that starts with the ID of a delivery" do
+      it "aborts with a usage message without enqueuing a job" do
+        expect {
+          expect {
+            task.invoke("#{delivery.id}b01a1d3d5707c-9adbf550", dry_run)
+          }.to raise_error(SystemExit)
+            .and output("usage: rake submissions:retry_delivery[<delivery_id>,<dry_run>]\n").to_stderr
+        }.not_to have_enqueued_job
+      end
+    end
+
+    context "without a dry_run argument" do
+      it "aborts with a usage message without enqueuing a job" do
+        expect {
+          expect {
+            task.invoke(delivery.id.to_s)
+          }.to raise_error(SystemExit)
+            .and output("usage: rake submissions:retry_delivery[<delivery_id>,<dry_run>]\n").to_stderr
+        }.not_to have_enqueued_job
+      end
+    end
+  end
+
   describe "submissions:disregard_bounced_delivery" do
     subject(:task) do
       Rake::Task["submissions:disregard_bounced_delivery"]
