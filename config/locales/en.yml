@@ -213,6 +213,11 @@ en:
           attributes:
             resume_options:
               blank: Select if you want to start a new form or continue filling in a saved form
+        sign_out_options_input:
+          attributes:
+            sign_out_options:
+              blank: Select if you want to replace the saved version or continue filling in the form
+              inclusion: Select if you want to replace the saved version or continue filling in the form
         start_new_form_input:
           attributes:
             start_new_form:
