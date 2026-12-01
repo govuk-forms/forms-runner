@@ -302,6 +302,16 @@ RSpec.describe "submissions.rake", type: :task do
       end
     end
 
+    context "when the delivery ID has a leading zero" do
+      let!(:delivery) { create :delivery, :bounced, id: 1_000_000_000, submissions: [submission] }
+
+      it "treats the ID as a decimal number" do
+        expect {
+          task.invoke("01000000000", dry_run)
+        }.to have_enqueued_job(SendSubmissionJob).with(delivery)
+      end
+    end
+
     context "when given a delivery reference that starts with the ID of a delivery" do
       it "aborts with a usage message without enqueuing a job" do
         expect {

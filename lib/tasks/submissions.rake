@@ -201,8 +201,9 @@ namespace :submissions do
   #
   desc "Retry a single immediate delivery given a delivery ID"
   task :retry_delivery, %i[delivery_id dry_run] => :environment do |_, args|
-    # Don't rely on Active Record to cast the ID, as it would use any leading digits of a delivery reference as the ID
-    delivery_id = Integer(args[:delivery_id], exception: false)
+    # Don't rely on Active Record to cast the ID, as it would use any leading digits of a delivery reference as the ID.
+    # Specify base 10, as otherwise an ID with a leading zero would be treated as octal.
+    delivery_id = Integer(args[:delivery_id], 10, exception: false)
     dry_run_arg = args[:dry_run]
     dry_run = dry_run_arg == "true"
 
