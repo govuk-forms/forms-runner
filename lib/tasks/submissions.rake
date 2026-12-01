@@ -188,6 +188,45 @@ namespace :submissions do
     end
   end
 
+  # Retry a single immediate delivery, whether it's an email or an upload to S3
+  #
+  # The delivery is sent again whatever its current status, so check whether it has already been received first. The
+  # delivery ID is shown by submissions:inspect_submission_deliveries, it isn't the same as the delivery reference.
+  #
+  # Set dry_run to true to log the delivery that would be retried without sending it.
+  #
+  # Example:
+  #
+  #   submissions:retry_delivery[1234,true]
+  #
+  desc "Retry a single immediate delivery given a delivery ID"
+  task :retry_delivery, %i[delivery_id dry_run] => :environment do |_, args|
+    # Don't rely on Active Record to cast the ID, as it would use any leading digits of a delivery reference as the ID.
+    # Specify base 10, as otherwise an ID with a leading zero would be treated as octal.
+    delivery_id = Integer(args[:delivery_id], 10, exception: false)
+    dry_run_arg = args[:dry_run]
+    dry_run = dry_run_arg == "true"
+
+    usage_message = "usage: rake submissions:retry_delivery[<delivery_id>,<dry_run>]".freeze
+    abort usage_message unless delivery_id&.positive? && dry_run_arg.in?(%w[true false])
+
+    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+
+    delivery = Delivery.find_by(id: delivery_id)
+    abort "Delivery with ID #{delivery_id} not found" if delivery.nil?
+    abort "Delivery with ID #{delivery_id} is a #{delivery.delivery_schedule} delivery, only immediate deliveries can be retried" unless delivery.immediate?
+
+    submission = delivery.submissions.sole
+    delivery_description = "#{delivery.delivery_method} delivery with delivery_id: #{delivery.id} and status: #{delivery.status} for submission with reference #{submission.reference} for form with ID: #{submission.form_id}"
+
+    if dry_run
+      Rails.logger.info "Would retry #{delivery_description}"
+    else
+      Rails.logger.info "Retrying #{delivery_description}"
+      immediate_delivery_job_class(delivery).perform_later(delivery)
+    end
+  end
+
   desc "Disregard bounced delivery"
   task :disregard_bounced_delivery, %i[delivery_reference] => :environment do |_, args|
     delivery_reference = args[:delivery_reference]
