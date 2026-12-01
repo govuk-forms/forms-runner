@@ -3,6 +3,13 @@ module NextStepPaths
 
 private
 
+  def continue_path
+    last_completed_step = current_context.completed_steps.last
+    return form_step_path(@form.id, @form.form_slug, current_context.next_step_slug) if last_completed_step.nil?
+
+    next_step_path(last_completed_step)
+  end
+
   def next_step_path(step)
     return exit_page_path_for(step) if step.exit_page_condition_matches?
 

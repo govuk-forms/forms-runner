@@ -72,13 +72,6 @@ module Forms
 
   private
 
-    def continue_path
-      last_completed_step = current_context.completed_steps.last
-      return form_step_path(@form.id, @form.form_slug, current_context.next_step_slug) if last_completed_step.nil?
-
-      next_step_path(last_completed_step)
-    end
-
     def render_already_saved(saved, status: :ok)
       @back_link = continue_path
       @already_saved_input ||= AlreadySavedInput.new

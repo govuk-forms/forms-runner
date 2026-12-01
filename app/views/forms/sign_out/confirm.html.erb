@@ -1,0 +1,27 @@
+<% set_page_title(form_title(form_name: @current_context.form.name, page_name: t('.title'), mode: @mode, error: @sign_out_options_input.errors.any?)) %>
+
+<% content_for :back_link do %>
+  <%= link_to t("forms.back"), @back_link, class: "govuk-back-link" %>
+<% end %>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <%= form_with(model: @sign_out_options_input, url: confirm_sign_out_path(@form.id, @form.form_slug), method: :post) do |f| %>
+      <% if @sign_out_options_input.errors.any? %>
+        <%= f.govuk_error_summary(t('error_summary_title')) %>
+      <% end %>
+
+      <h1 class="govuk-heading-l"><%= t('.title') %></h1>
+
+      <%= t('.body_html', date: format_date(@last_saved_at), time: format_time(@last_saved_at)) %>
+      <%= f.govuk_radio_buttons_fieldset :sign_out_options, legend: { text: t('.legend'), tag: 'h2', size: 'm' } do %>
+        <%= f.govuk_radio_button :sign_out_options, 'overwrite', label: { text: t('.overwrite') } %>
+        <%= f.govuk_radio_button :sign_out_options, 'sign_out_without_saving', label: { text: t('.sign_out_without_saving') } %>
+        <%= f.govuk_radio_divider I18n.t('question/selection.divider') %>
+        <%= f.govuk_radio_button :sign_out_options, 'continue_filling_in', label: { text: t('.continue_filling_in') } %>
+      <% end %>
+
+      <%= f.govuk_submit t('continue') %>
+    <% end %>
+  </div>
+</div>

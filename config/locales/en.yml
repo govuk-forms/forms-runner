@@ -495,6 +495,14 @@ en:
           <p>We’ll send it to the email address you use to sign in with GOV.UK One Login: <strong>%{email}</strong>.</p>
           <p>We’ll delete your saved form after 30 days.</p>
         title: Use GOV.UK One Login to save your progress
+    sign_out:
+      confirm:
+        body_html: "<p>You last saved this form at %{time} on %{date}.</p>"
+        continue_filling_in: Continue filling in the form
+        legend: Do you want to replace the saved version?
+        overwrite: Yes, replace the saved version
+        sign_out_without_saving: No, sign out without saving
+        title: You have made changes since you last saved this form
   gov_uk_forms: GOV.UK Forms
   govuk_components:
     govuk_summary_list:

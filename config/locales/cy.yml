@@ -495,6 +495,14 @@ cy:
           <p>Byddwn yn ei anfon i’r cyfeiriad e-bost rydych yn ei ddefnyddio i fewngofnodi gyda GOV.UK One Login: <strong>%{email}</strong>.</p>
           <p>Byddwn yn dileu eich ffurflen wedi’i harbed ar ôl 30 diwrnod.</p>
         title: Defnyddio GOV.UK One Login i arbed eich cynnydd
+    sign_out:
+      confirm:
+        body_html: "<p>Rydych wedi arbed y ffurflen hon ddiwethaf ar %{time} ar %{date}.</p>"
+        continue_filling_in: Parhau i lenwi’r ffurflen
+        legend: Ydych chi eisiau disodli’r fersiwn sydd wedi’i harbed?
+        overwrite: Ydw, disodli y fersiwn sydd wedi’i chadw
+        sign_out_without_saving: Na, allgofnodi heb arbed
+        title: Rydych wedi gwneud newidiadau ers i chi arbed y ffurflen hon ddiwethaf
   gov_uk_forms: GOV.UK Forms
   govuk_components:
     govuk_summary_list:
