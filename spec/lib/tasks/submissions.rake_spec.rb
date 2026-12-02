@@ -73,8 +73,8 @@ RSpec.describe "submissions.rake", type: :task do
       Rake::Task["submissions:list_undelivered_deliveries"]
     end
 
-    def create_delivery(*traits, mode: "form", **attributes)
-      submission = create(:submission, mode:)
+    def create_delivery(*traits, mode: "form", submission_created_at: 1.hour.ago, **attributes)
+      submission = create(:submission, mode:, created_at: submission_created_at)
       create(:delivery, *traits, submissions: [submission], **attributes)
     end
 
@@ -83,9 +83,35 @@ RSpec.describe "submissions.rake", type: :task do
       create_delivery(:delivered)
       create_delivery(:pending, mode: "preview-live")
       create_delivery(:pending, delivery_method: "s3")
-      create(:delivery, :pending, :daily_scheduled_delivery, submissions_count: 1)
+      create_delivery(:pending, :daily_scheduled_delivery)
 
       expect { task.invoke }.to output(a_string_including("1 undelivered immediate email deliveries for submissions with mode form\n")).to_stdout
+    end
+
+    context "when there are deliveries for submissions created in the last 30 minutes" do
+      before do
+        create_delivery(:pending, submission_created_at: 10.minutes.ago)
+        create_delivery(:failed, submission_created_at: 10.minutes.ago)
+        create_delivery(:pending, submission_created_at: 31.minutes.ago)
+      end
+
+      it "leaves out the recent pending deliveries" do
+        expect { task.invoke }.to output(
+          a_string_including("2 undelivered immediate email deliveries for submissions with mode form\n" \
+                             "Not including 1 pending deliveries for submissions created in the last 30 minutes"),
+        ).to_stdout
+      end
+
+      it "includes the recent pending deliveries when min_age_minutes is 0" do
+        expect { task.invoke("form", "email", "10", "0") }.to output(
+          a_string_including("3 undelivered immediate email deliveries for submissions with mode form\n\nBy reason:"),
+        ).to_stdout
+      end
+    end
+
+    it "aborts with a usage message when min_age_minutes is invalid" do
+      expect { task.invoke("form", "email", "10", "-1") }.to raise_error(SystemExit)
+        .and output("usage: rake submissions:list_undelivered_deliveries[<mode>,<delivery_method>,<limit>,<min_age_minutes>]\n").to_stderr
     end
 
     it "prints the failure details and failed delivery jobs for a delivery" do

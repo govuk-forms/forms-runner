@@ -95,32 +95,49 @@ namespace :submissions do
   # It prints a summary of why the deliveries are undelivered and which forms they are for, followed by the details of
   # the oldest deliveries, including their timestamps, any failure details and any delivery jobs for them.
   #
-  # The arguments match the attributes of the metric. They default to "form" and "email", and the number of oldest
-  # deliveries to show defaults to 10.
+  # The mode and delivery method arguments match the attributes of the metric. They default to "form" and "email", and
+  # the number of oldest deliveries to show defaults to 10.
+  #
+  # Pending deliveries for submissions created in the last 30 minutes are left out, as they are probably still being
+  # sent or waiting for SES to confirm they were delivered. Set min_age_minutes to change this, or to 0 to include
+  # them. Failed deliveries are always included, however recent.
   #
   # Example:
   #
   #   submissions:list_undelivered_deliveries
   #   submissions:list_undelivered_deliveries[form,email,20]
+  #   submissions:list_undelivered_deliveries[form,email,20,0]
   #
   desc "List undelivered immediate deliveries, as counted by the oldest undelivered delivery age metric"
-  task :list_undelivered_deliveries, %i[mode delivery_method limit] => :environment do |_, args|
+  task :list_undelivered_deliveries, %i[mode delivery_method limit min_age_minutes] => :environment do |_, args|
     mode = args[:mode].presence || "form"
     delivery_method = args[:delivery_method].presence || "email"
     limit = Integer(args[:limit].presence || 10, exception: false)
+    min_age_minutes = Integer(args[:min_age_minutes].presence || "30", 10, exception: false)
 
-    usage_message = "usage: rake submissions:list_undelivered_deliveries[<mode>,<delivery_method>,<limit>]".freeze
-    unless mode.in?(DeliveryMetricsJob::MODES) && delivery_method.in?(Delivery.delivery_methods.values) && limit&.positive?
-      abort usage_message
-    end
+    usage_message = "usage: rake submissions:list_undelivered_deliveries[<mode>,<delivery_method>,<limit>,<min_age_minutes>]".freeze
+    valid_args = mode.in?(DeliveryMetricsJob::MODES) &&
+      delivery_method.in?(Delivery.delivery_methods.values) &&
+      limit&.positive? &&
+      min_age_minutes.present? && !min_age_minutes.negative?
+    abort usage_message unless valid_args
 
     # This matches the query DeliveryMetricsJob uses to record the metric
-    undelivered = Delivery.immediate.undelivered
-                          .joins(:submissions)
-                          .where(submissions: { mode: }, delivery_method:)
+    all_undelivered = Delivery.immediate.undelivered
+                              .joins(:submissions)
+                              .where(submissions: { mode: }, delivery_method:)
+
+    recent_pending = all_undelivered.pending.where(submissions: { created_at: min_age_minutes.minutes.ago.. })
+    undelivered = all_undelivered.where.not(id: recent_pending.select(:id))
 
     total = undelivered.count
     puts "#{total} undelivered immediate #{delivery_method} deliveries for submissions with mode #{mode}"
+
+    recent_pending_count = recent_pending.count
+    if recent_pending_count.positive?
+      puts "Not including #{recent_pending_count} pending deliveries for submissions created in the last #{min_age_minutes} minutes, which may still be delivered"
+    end
+
     next if total.zero?
 
     puts ""
