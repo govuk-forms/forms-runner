@@ -541,6 +541,41 @@ RSpec.describe FormSubmissionService, :capture_logging do
           end
         end
 
+        context "when the form is being previewed" do
+          let(:mode) { Mode.new("preview-draft") }
+
+          context "and the form has a submission email address" do
+            it "creates a delivery and enqueues a job to send the submission" do
+              assert_enqueued_with(job: SendSubmissionJob) do
+                expect { service.submit }.to change(Delivery, :count).by(1)
+              end
+            end
+          end
+
+          context "and the form does not have a submission email address" do
+            let(:submission_email) { nil }
+
+            it "saves the submission without creating a delivery" do
+              expect { service.submit }
+                .to change(Submission, :count).by(1)
+                .and not_change(Delivery, :count)
+            end
+
+            it "does not enqueue a job to send the submission" do
+              service.submit
+              expect(SendSubmissionJob).not_to have_been_enqueued
+            end
+
+            it "logs that the delivery was not created" do
+              service.submit
+              expect(log_lines).to include(hash_including(
+                                             "level" => "INFO",
+                                             "message" => "Not creating an email delivery for preview submission, as the submission email address has not been set",
+                                           ))
+            end
+          end
+        end
+
         include_examples "logging"
       end
 
