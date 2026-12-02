@@ -7,7 +7,7 @@ RSpec.describe SubmissionService do
     build(:submission, form_document:, reference: submission_reference, is_preview: is_preview,
                        created_at: Time.utc(2022, 12, 14, 8, 0o0, 0o0), submission_locale:)
   end
-  let(:delivery) { build(:delivery) }
+  let(:delivery) { build(:delivery, submission_email:) }
   let(:form_document) { build(:form_document, name: "A great form", submission_email:, payment_url:, available_languages:) }
   let(:all_steps) { [step] }
   let(:journey) { instance_double(Flow::Journey, completed_steps: all_steps, all_steps:, completed_file_upload_questions: []) }
@@ -48,6 +48,7 @@ RSpec.describe SubmissionService do
 
           expect(FormSubmissionMailer).to have_received(:submission_email).with(
             submission:,
+            delivery:,
             files: {},
             csv_filename: nil,
             json_filename: nil,
@@ -82,6 +83,7 @@ RSpec.describe SubmissionService do
 
         expect(FormSubmissionMailer).to have_received(:submission_email).with(
           submission:,
+          delivery:,
           files: { attachment_name => file_content },
           csv_filename: nil,
           json_filename: nil,
@@ -143,7 +145,8 @@ RSpec.describe SubmissionService do
         expected_csv_content = "Reference,Submitted at,What is the meaning of life?\n#{submission_reference},2022-12-14T08:00:00+00:00,42\n"
 
         expect(FormSubmissionMailer).to have_received(:submission_email).with(
-          submission: submission,
+          submission:,
+          delivery:,
           files: { "govuk_forms_a_great_form_#{submission_reference}.csv" => expected_csv_content },
           csv_filename: "govuk_forms_a_great_form_#{submission_reference}.csv",
           json_filename: nil,
@@ -173,6 +176,7 @@ RSpec.describe SubmissionService do
 
             expect(FormSubmissionMailer).to have_received(:submission_email).with(
               submission:,
+              delivery:,
               files: {
                 "govuk_forms_a_great_form_#{submission_reference}.csv" => expected_csv_content,
                 attachment_name => file_content,
@@ -263,6 +267,7 @@ RSpec.describe SubmissionService do
 
           expect(FormSubmissionMailer).to have_received(:submission_email).with(
             submission:,
+            delivery:,
             files: {},
             csv_filename: nil,
             json_filename: nil,

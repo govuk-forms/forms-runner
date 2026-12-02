@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_164616) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_112500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -27,6 +27,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_164616) do
     t.string "formats", array: true
     t.datetime "last_attempt_at"
     t.datetime "updated_at", null: false
+    t.text "submission_email"
     t.index ["delivery_reference"], name: "index_deliveries_on_delivery_reference"
   end
 
@@ -60,12 +61,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_164616) do
     t.datetime "created_at", null: false
     t.jsonb "form_document"
     t.integer "form_id"
+    t.integer "form_version"
     t.string "mode"
     t.string "reference"
     t.string "submission_locale", default: "en", null: false, comment: "The language the form was submitted in ISO 2 letter format. Normally either 'en' or 'cy'"
     t.datetime "updated_at", null: false
     t.jsonb "welsh_form_document"
-    t.integer "form_version"
     t.string "submission_uuid"
     t.index ["created_at", "form_id", "mode"], name: "index_submissions_on_created_at_and_form_id_and_mode"
     t.index ["submission_uuid"], name: "index_submissions_on_submission_uuid", unique: true

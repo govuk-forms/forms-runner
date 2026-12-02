@@ -6,14 +6,15 @@ class SubmissionService
     @delivery = delivery
     @journey = submission.journey
     @form = submission.form
+    @submission_email = @delivery&.submission_email.presence || @form.submission_email
   end
 
   def submit
-    if !@submission.preview? && @form.submission_email.blank?
+    if !@submission.preview? && @submission_email.blank?
       raise StandardError, "Form id(#{@form.id}) is missing a submission email address"
     end
 
-    if @form.submission_email.blank? && @submission.preview?
+    if @submission_email.blank? && @submission.preview?
       Rails.logger.info "Skipping sending submission email for preview submission, as the submission email address has not been set"
       return
     end
@@ -39,6 +40,7 @@ private
     end
 
     mail = FormSubmissionMailer.submission_email(submission: @submission,
+                                                 delivery: @delivery,
                                                  files:,
                                                  csv_filename:,
                                                  json_filename:).deliver_now
