@@ -66,6 +66,14 @@ RSpec.describe "submissions.rake", type: :task do
 
       expect { task.invoke("test_ref") }.to output(a_string_including("error: StandardError: Illegal address")).to_stdout
     end
+
+    context "when the delivery method is email" do
+      let!(:delivery) { create :delivery, :email, submissions: [submission] }
+
+      it "displays the submission email address" do
+        expect { task.invoke("test_ref") }.to output(a_string_including("submission_email: #{delivery.submission_email}")).to_stdout
+      end
+    end
   end
 
   describe "submissions:list_undelivered_deliveries" do

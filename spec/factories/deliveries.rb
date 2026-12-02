@@ -7,6 +7,11 @@ FactoryBot.define do
     delivery_method { "email" }
     formats { [] }
 
+    trait :email do
+      delivery_method { "email" }
+      submission_email { Faker::Internet.email domain: "example.gov.uk" }
+    end
+
     trait :not_sent do
       delivery_reference { nil }
     end
