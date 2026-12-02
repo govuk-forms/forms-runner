@@ -136,4 +136,17 @@ RSpec.describe SendS3SubmissionJob, type: :job do
       nil
     end
   end
+
+  context "when there is an error after the submission has been uploaded" do
+    before do
+      allow(CloudWatchService).to receive(:record_submission_sent_metric).and_raise(StandardError, "CloudWatch error")
+    end
+
+    it "leaves the delivery as delivered" do
+      described_class.perform_later(delivery)
+
+      expect { perform_enqueued_jobs }.to raise_error(StandardError, "CloudWatch error")
+      expect(delivery.reload).to be_delivered
+    end
+  end
 end
