@@ -1,6 +1,8 @@
 class FormSubmissionMailer < ApplicationMailer
-  def submission_email(submission:, files:, csv_filename: nil, json_filename: nil)
+  def submission_email(submission:, delivery:, files:, csv_filename: nil, json_filename: nil)
     @submission = submission
+    @delivery = delivery
+    @submission_email = @delivery&.submission_email.presence || @submission.form.submission_email
     @subject = email_subject
     @csv_filename = csv_filename
     @json_filename = json_filename
@@ -13,7 +15,7 @@ class FormSubmissionMailer < ApplicationMailer
       }
     end
 
-    mail(to: submission.form.submission_email, subject: @subject)
+    mail(to: @submission_email, subject: @subject)
   end
 
 private

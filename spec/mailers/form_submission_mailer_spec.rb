@@ -1,7 +1,7 @@
 require "rails_helper"
 
 describe FormSubmissionMailer, type: :mailer do
-  subject(:mail) { described_class.submission_email(submission:, files:, csv_filename:, json_filename:) }
+  subject(:mail) { described_class.submission_email(submission:, delivery:, files:, csv_filename:, json_filename:) }
 
   include_context "with branding"
 
@@ -9,6 +9,7 @@ describe FormSubmissionMailer, type: :mailer do
     build(:submission, form_document: form_document, created_at: submission_timestamp,
                        reference: submission_reference, is_preview:, submission_locale:)
   end
+  let(:delivery) { nil }
   let(:form_document) { build(:form_document, name: form_name, submission_email: submission_email_address, payment_url:) }
   let(:form_name) { "Form 1" }
   let(:is_preview) { false }
@@ -358,6 +359,15 @@ describe FormSubmissionMailer, type: :mailer do
     it "has the files attached with expected content" do
       expect(mail.attachments[0].body).to eq(files[csv_file_name])
       expect(mail.attachments[1].body).to eq(files[png_file_name])
+    end
+  end
+
+  context "when given a delivery record with a submission email" do
+    let(:delivery) { build :delivery, submission_email: new_submission_email }
+    let(:new_submission_email) { "new-test@gov.uk" }
+
+    it "sends an email to the delivery configuration's submission email address" do
+      expect(mail.to).to eq([new_submission_email])
     end
   end
 
