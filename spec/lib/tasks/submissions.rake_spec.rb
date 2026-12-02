@@ -361,6 +361,101 @@ RSpec.describe "submissions.rake", type: :task do
     end
   end
 
+  describe "submissions:delete_delivery" do
+    subject(:task) do
+      Rake::Task["submissions:delete_delivery"]
+    end
+
+    let(:dry_run) { "false" }
+    let(:submission) { create :submission, form_id: 1, reference: "submission-reference" }
+    let!(:delivery) { create :delivery, :failed, :not_sent, failure_reason: "uploaded_file_not_found", submissions: [submission] }
+
+    before do
+      allow(Rails.logger).to receive(:info)
+      create :delivery, :delivered, delivery_method: "s3", submissions: [submission]
+    end
+
+    context "when the submission has another immediate delivery" do
+      it "deletes the delivery" do
+        task.invoke(delivery.id.to_s, dry_run)
+
+        expect(Delivery.exists?(delivery.id)).to be false
+      end
+
+      it "logs the details of the deleted delivery" do
+        task.invoke(delivery.id.to_s, dry_run)
+
+        expect(Rails.logger).to have_received(:info).with(
+          "Deleted email delivery with delivery_id: #{delivery.id}, status: failed, failure_reason: uploaded_file_not_found, " \
+          "created_at: #{delivery.created_at} for submission with reference submission-reference for form with ID: 1",
+        )
+      end
+    end
+
+    context "when dry_run is true" do
+      let(:dry_run) { "true" }
+
+      it "does not delete the delivery" do
+        task.invoke(delivery.id.to_s, dry_run)
+
+        expect(Delivery.exists?(delivery.id)).to be true
+      end
+    end
+
+    context "when the delivery is the submission's only immediate delivery" do
+      before do
+        submission.deliveries.where.not(id: delivery.id).destroy_all
+        create :delivery, :daily_scheduled_delivery, submissions: [submission]
+      end
+
+      it "aborts without deleting the delivery" do
+        expect {
+          task.invoke(delivery.id.to_s, dry_run)
+        }.to raise_error(SystemExit)
+          .and output("Delivery with ID #{delivery.id} is the only immediate delivery for submission with reference submission-reference, delete the submission instead\n").to_stderr
+
+        expect(Delivery.exists?(delivery.id)).to be true
+      end
+    end
+
+    context "when the delivery has been delivered" do
+      let!(:delivery) { create :delivery, :delivered, submissions: [submission] }
+
+      it "aborts without deleting the delivery" do
+        expect {
+          task.invoke(delivery.id.to_s, dry_run)
+        }.to raise_error(SystemExit)
+          .and output("Delivery with ID #{delivery.id} has been delivered, only undelivered deliveries can be deleted\n").to_stderr
+
+        expect(Delivery.exists?(delivery.id)).to be true
+      end
+    end
+
+    context "when the delivery is a batch delivery" do
+      let!(:delivery) { create :delivery, :daily_scheduled_delivery, :failed, submissions: [submission] }
+
+      it "aborts without deleting the delivery" do
+        expect {
+          task.invoke(delivery.id.to_s, dry_run)
+        }.to raise_error(SystemExit)
+          .and output("Delivery with ID #{delivery.id} is a daily delivery, only immediate deliveries can be deleted\n").to_stderr
+
+        expect(Delivery.exists?(delivery.id)).to be true
+      end
+    end
+
+    context "when given a delivery reference that starts with the ID of a delivery" do
+      it "aborts with a usage message without deleting the delivery" do
+        expect {
+          task.invoke("#{delivery.id}b01a1d3d5707c-9adbf550", dry_run)
+        }.to raise_error(SystemExit)
+          .and output("usage: rake submissions:delete_delivery[<delivery_id>,<dry_run>]\n").to_stderr
+
+        expect(Delivery.exists?(delivery.id)).to be true
+      end
+    end
+  end
+
   describe "submissions:disregard_bounced_delivery" do
     subject(:task) do
       Rake::Task["submissions:disregard_bounced_delivery"]
