@@ -13,6 +13,10 @@ class SubmissionDeliveryJob < ApplicationJob
 private
 
   def mark_delivery_as_failed(exception)
+    # The job can fail after the submission has been sent, for example when recording metrics, and the delivery
+    # mustn't be marked as failed then, or retrying failed deliveries would send it again
+    return if @submission_sent
+
     # The delivery won't have been deserialized if the job failed because it doesn't exist
     delivery = arguments.first
     return unless delivery.is_a?(Delivery)
@@ -38,6 +42,8 @@ private
   end
 
   def record_submission_sent!
+    @submission_sent = true
+
     milliseconds_since_scheduled = (Time.current - scheduled_at_or_enqueued_at).in_milliseconds.round
     EventLogger.log_form_event("submission_sent", { milliseconds_since_scheduled: })
     CloudWatchService.record_submission_sent_metric(milliseconds_since_scheduled)

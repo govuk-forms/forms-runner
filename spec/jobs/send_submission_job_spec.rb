@@ -150,6 +150,21 @@ RSpec.describe SendSubmissionJob, type: :job do
       end
     end
 
+    context "and the error is raised after the submission has been sent" do
+      before do
+        allow(aws_ses_submission_service_spy).to receive(:submit).and_return(delivery_reference)
+        allow(CloudWatchService).to receive(:record_submission_sent_metric).and_raise(StandardError, "CloudWatch error")
+      end
+
+      it "does not mark the delivery as failed" do
+        described_class.perform_later(delivery)
+
+        expect { perform_enqueued_jobs }.to raise_error(StandardError, "CloudWatch error")
+        expect(delivery.reload).to be_pending
+        expect(delivery.delivery_reference).to eq(delivery_reference)
+      end
+    end
+
     context "and the error is retried" do
       let(:submit_error) { Aws::SESV2::Errors::ServiceError.new(nil, "Test SES error", nil) }
 
