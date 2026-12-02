@@ -244,6 +244,55 @@ namespace :submissions do
     end
   end
 
+  # Delete a single immediate delivery that will never be delivered, for example because an uploaded file is missing
+  # from S3, so that it is no longer counted by the form.submission.delivery.oldest_undelivered.age metric.
+  #
+  # The submission must have another immediate delivery, as otherwise it would be counted by the
+  # form.submission.without_immediate_delivery.count metric instead. If it doesn't, delete the submission. Deliveries
+  # that have been delivered can't be deleted.
+  #
+  # The delivery can't be recovered once deleted, so its details are logged first. Set dry_run to true to log the
+  # delivery that would be deleted without deleting it.
+  #
+  # Example:
+  #
+  #   submissions:delete_delivery[1234,true]
+  #
+  desc "Delete a single undelivered immediate delivery given a delivery ID"
+  task :delete_delivery, %i[delivery_id dry_run] => :environment do |_, args|
+    # Don't rely on Active Record to cast the ID, as it would use any leading digits of a delivery reference as the ID.
+    # Specify base 10, as otherwise an ID with a leading zero would be treated as octal.
+    delivery_id = Integer(args[:delivery_id], 10, exception: false)
+    dry_run_arg = args[:dry_run]
+    dry_run = dry_run_arg == "true"
+
+    usage_message = "usage: rake submissions:delete_delivery[<delivery_id>,<dry_run>]".freeze
+    abort usage_message unless delivery_id&.positive? && dry_run_arg.in?(%w[true false])
+
+    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+
+    delivery = Delivery.find_by(id: delivery_id)
+    abort "Delivery with ID #{delivery_id} not found" if delivery.nil?
+    abort "Delivery with ID #{delivery_id} is a #{delivery.delivery_schedule} delivery, only immediate deliveries can be deleted" unless delivery.immediate?
+    abort "Delivery with ID #{delivery_id} has been delivered, only undelivered deliveries can be deleted" if delivery.delivered?
+
+    submission = delivery.submissions.sole
+    unless submission.deliveries.immediate.where.not(id: delivery.id).exists?
+      abort "Delivery with ID #{delivery_id} is the only immediate delivery for submission with reference #{submission.reference}, delete the submission instead"
+    end
+
+    delivery_description = "#{delivery.delivery_method} delivery with delivery_id: #{delivery.id}, status: #{delivery.status}, " \
+                           "failure_reason: #{delivery.failure_reason.presence || 'none'}, created_at: #{delivery.created_at} " \
+                           "for submission with reference #{submission.reference} for form with ID: #{submission.form_id}"
+
+    if dry_run
+      Rails.logger.info "Would delete #{delivery_description}"
+    else
+      delivery.destroy!
+      Rails.logger.info "Deleted #{delivery_description}"
+    end
+  end
+
   desc "Disregard bounced delivery"
   task :disregard_bounced_delivery, %i[delivery_reference] => :environment do |_, args|
     delivery_reference = args[:delivery_reference]
