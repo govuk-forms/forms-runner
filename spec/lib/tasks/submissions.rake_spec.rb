@@ -761,6 +761,21 @@ RSpec.describe "submissions.rake", type: :task do
         }.to change(Delivery, :count).by(2)
       end
 
+      context "when the current delivery configuration has a different submission email address to the form document" do
+        let(:delivery_configurations) do
+          [build(:delivery_configuration, :immediate_email, submission_email: "newsubmissions@example.gov.uk")]
+        end
+
+        it "uses the submission email address from the delivery configuration" do
+          expect {
+            task.invoke(*valid_args)
+          }.to have_enqueued_job(SendSubmissionJob).at_least(1).times
+           .with(an_object_having_attributes(
+                   submission_email: "newsubmissions@example.gov.uk",
+                 ))
+        end
+      end
+
       it "does not enqueue non-matching submissions" do
         task.invoke(*valid_args)
 

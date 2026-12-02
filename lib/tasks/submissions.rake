@@ -412,6 +412,7 @@ namespace :submissions do
               delivery_schedule: :immediate,
               delivery_method: delivery_configuration.delivery_method,
               formats: delivery_configuration.formats,
+              submission_email: delivery_configuration.try(:submission_email),
             )
 
             SendSubmissionJob.perform_later(delivery)
