@@ -445,7 +445,7 @@ end
 def print_delivery_details(delivery, indent: "")
   puts "#{indent}Delivery #{delivery.id} (#{delivery.delivery_method}, #{delivery.delivery_schedule})"
   puts "#{indent}  status: #{delivery.status}"
-  puts "#{indent}  delivery_reference: #{delivery.delivery_reference.presence || '(none, the email was not sent by SES)'}"
+  puts "#{indent}  delivery_reference: #{delivery.delivery_reference.presence || '(none, the email has not yet been sent by SES)'}"
   %i[batch_begin_at created_at last_attempt_at delivered_at failed_at failure_reason].each do |attribute|
     value = delivery.public_send(attribute)
     puts "#{indent}  #{attribute}: #{value}" if value.present?
