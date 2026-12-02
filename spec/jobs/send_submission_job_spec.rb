@@ -82,6 +82,98 @@ RSpec.describe SendSubmissionJob, type: :job do
   end
 
   context "when there is an error during processing" do
+    let(:submit_error) { StandardError.new("Test error") }
+
+    before do
+      allow(SubmissionService).to receive(:new).with(submission:, delivery:).and_return(aws_ses_submission_service_spy)
+      allow(aws_ses_submission_service_spy).to receive(:submit).and_raise(submit_error)
+    end
+
+    context "and an uploaded file is missing from S3" do
+      let(:submit_error) { Aws::S3::Errors::NoSuchKey.new(nil, "The specified key does not exist.") }
+
+      it "raises the error" do
+        described_class.perform_later(delivery)
+        expect { perform_enqueued_jobs }.to raise_error(Aws::S3::Errors::NoSuchKey)
+      end
+
+      it "marks the delivery as failed because the uploaded file was not found" do
+        described_class.perform_later(delivery)
+
+        freeze_time do
+          perform_enqueued_jobs
+        rescue Aws::S3::Errors::NoSuchKey
+          nil
+        ensure
+          delivery.reload
+          expect(delivery).to be_failed
+          expect(delivery.failed_at).to eq(Time.zone.now)
+          expect(delivery.failure_reason).to eq("uploaded_file_not_found")
+          expect(delivery.failure_details).to eq(
+            "exception_class" => "Aws::S3::Errors::NoSuchKey",
+            "message" => "The specified key does not exist.",
+          )
+        end
+      end
+    end
+
+    context "and the error is not retried" do
+      it "marks the delivery as failed" do
+        described_class.perform_later(delivery)
+
+        expect { perform_enqueued_jobs }.to raise_error(StandardError, "Test error")
+
+        delivery.reload
+        expect(delivery).to be_failed
+        expect(delivery.failure_reason).to eq("job_failed")
+        expect(delivery.failure_details).to eq("exception_class" => "StandardError", "message" => "Test error")
+      end
+
+      context "and marking the delivery as failed raises an error" do
+        before do
+          allow(Sentry).to receive(:capture_exception)
+          allow(delivery).to receive(:update!).and_call_original
+          allow(delivery).to receive(:update!).with(hash_including(failure_reason: "job_failed")).and_raise(ActiveRecord::ActiveRecordError, "Database error")
+        end
+
+        it "raises the error that made the job fail" do
+          expect { described_class.perform_now(delivery) }.to raise_error(StandardError, "Test error")
+        end
+
+        it "reports the error marking the delivery as failed to Sentry" do
+          described_class.perform_now(delivery)
+        rescue StandardError
+          nil
+        ensure
+          expect(Sentry).to have_received(:capture_exception).with(an_instance_of(ActiveRecord::ActiveRecordError))
+        end
+      end
+    end
+
+    context "and the error is retried" do
+      let(:submit_error) { Aws::SESV2::Errors::ServiceError.new(nil, "Test SES error", nil) }
+
+      it "leaves the delivery pending while the job is being retried" do
+        described_class.perform_later(delivery)
+        perform_enqueued_jobs
+
+        expect(described_class).to have_been_enqueued.with(delivery)
+        expect(delivery.reload).to be_pending
+      end
+
+      it "marks the delivery as failed once the job has run out of retries" do
+        perform_enqueued_jobs do
+          described_class.perform_later(delivery)
+        rescue Aws::SESV2::Errors::ServiceError # If we don't catch the error, the test aborts prematurely
+          nil
+        end
+
+        delivery.reload
+        expect(delivery).to be_failed
+        expect(delivery.failure_reason).to eq("job_failed")
+      end
+    end
+
     context "and the error is an Aws::SESV2::Errors::ServiceError" do
       before do
         allow(SubmissionService).to receive(:new).with(submission:, delivery:).and_return(aws_ses_submission_service_spy)
