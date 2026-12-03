@@ -79,6 +79,9 @@ Rails.application.routes.draw do
 
       # We don't currently support adding another answer for file upload questions, so these routes don't include an
       # `answer_index` param
+      # The GET route is needed so the language switcher works if the file upload page is re-rendered with an error
+      get "/:step_slug/upload-file" => "forms/step#show",
+          constraints: step_constraints
       post "/:step_slug/upload-file" => "forms/step#save_file_upload",
            as: :upload_file,
            constraints: step_constraints

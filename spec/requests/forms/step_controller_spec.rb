@@ -1392,6 +1392,57 @@ RSpec.describe Forms::StepController, :capture_logging, type: :request do
     end
   end
 
+  describe "GET upload-file" do
+    let(:first_step_in_form) do
+      build :question_step,
+            id: 1,
+            next_step_id: 2,
+            answer_type: "file",
+            is_optional: true
+    end
+
+    it "renders the question page" do
+      get upload_file_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id)
+
+      expect(response).to have_http_status(:ok)
+      expect(response).to render_template(:show)
+      expect(response.body).to include("action=\"#{upload_file_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id)}\"")
+    end
+
+    context "when switching language after a validation error on a multilingual form" do
+      let(:available_languages) { %w[en cy] }
+      let(:first_step_in_form) do
+        build :question_step,
+              id: 1,
+              next_step_id: 2,
+              answer_type: "file",
+              is_optional: false
+      end
+
+      before do
+        ActiveResource::HttpMock.respond_to do |mock|
+          mock.get "/api/v2/forms/2#{api_url_suffix}", req_headers, form_data.to_json, 200
+          mock.get "/api/v2/forms/2#{api_url_suffix}?language=cy", req_headers, form_data.to_json, 200
+        end
+
+        post upload_file_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id), params: { question: { file: nil } }
+      end
+
+      it "links to the question page in Welsh without the submitted form data" do
+        expect(response).to have_http_status(:unprocessable_content)
+
+        welsh_link = Capybara.string(response.body).find_link("Cymraeg")[:href]
+        expect(welsh_link).to eq upload_file_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id, locale: "cy")
+
+        get welsh_link
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:show)
+        expect(response.body).to include(I18n.t("continue", locale: :cy))
+      end
+    end
+  end
+
   describe "#save_file_upload" do
     before do
       allow_any_instance_of(Flow::Context).to receive(:clear_submission_details)
