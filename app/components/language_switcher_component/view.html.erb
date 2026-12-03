@@ -7,7 +7,7 @@
             <%= language_local_name(language) %>
           <% end %>
         <% else %>
-          <%= govuk_link_to(language_local_name(language), url_for(request.params.merge(locale: locale(language))), lang: language, hreflang: language, rel: "alternate") %>
+          <%= govuk_link_to(language_local_name(language), url_for(request.query_parameters.symbolize_keys.merge(request.path_parameters, locale: locale(language))), lang: language, hreflang: language, rel: "alternate") %>
         <% end %>
       </li>
     <% end %>
