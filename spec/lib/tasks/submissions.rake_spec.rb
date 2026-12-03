@@ -464,6 +464,114 @@ RSpec.describe "submissions.rake", type: :task do
     end
   end
 
+  describe "submissions:backfill_s3_delivered_at" do
+    subject(:task) do
+      Rake::Task["submissions:backfill_s3_delivered_at"]
+    end
+
+    let(:dry_run) { "false" }
+    let(:before_fix) { Time.zone.parse("2026-11-17T12:00:00Z") }
+    let(:after_cutoff) { Time.zone.parse("2026-11-19T12:00:00Z") }
+
+    let!(:sent_s3_delivery) do
+      create :delivery, :immediate, :pending, delivery_method: "s3", created_at: before_fix, last_attempt_at: before_fix + 10.seconds
+    end
+
+    before do
+      allow(Rails.logger).to receive(:info)
+    end
+
+    it "marks pending S3 deliveries with a delivery reference created before the fix as delivered at their last attempt" do
+      task.invoke(dry_run)
+
+      expect(sent_s3_delivery.reload).to be_delivered
+      expect(sent_s3_delivery.delivered_at).to eq(before_fix + 10.seconds)
+    end
+
+    it "marks a delivery without a last attempt as delivered when it was created" do
+      sent_s3_delivery.update!(last_attempt_at: nil)
+
+      task.invoke(dry_run)
+
+      expect(sent_s3_delivery.reload.delivered_at).to eq(before_fix)
+    end
+
+    it "logs how many deliveries were updated" do
+      task.invoke(dry_run)
+
+      expect(Rails.logger).to have_received(:info).with(
+        "Marked 1 of 1 pending S3 deliveries with a delivery_reference created before 2026-11-19 09:43:18 UTC as delivered",
+      )
+    end
+
+    it "marks S3 deliveries created less than a day after the fix as delivered, as it may not have been deployed yet" do
+      undeployed_delivery = create :delivery, :immediate, :pending, delivery_method: "s3", created_at: Time.zone.parse("2026-11-18T12:00:00Z")
+
+      task.invoke(dry_run)
+
+      expect(undeployed_delivery.reload).to be_delivered
+    end
+
+    it "does not update S3 deliveries created more than a day after the fix" do
+      recent_delivery = create :delivery, :immediate, :pending, delivery_method: "s3", created_at: after_cutoff
+
+      task.invoke(dry_run)
+
+      expect(recent_delivery.reload).to be_pending
+    end
+
+    it "does not update S3 deliveries without a delivery reference" do
+      unsent_delivery = create :delivery, :immediate, :pending, :not_sent, delivery_method: "s3", created_at: before_fix
+
+      task.invoke(dry_run)
+
+      expect(unsent_delivery.reload).to be_pending
+    end
+
+    it "does not update failed S3 deliveries" do
+      failed_delivery = create :delivery, :immediate, :failed, delivery_method: "s3", created_at: before_fix
+
+      task.invoke(dry_run)
+
+      expect(failed_delivery.reload).to be_failed
+    end
+
+    it "does not update email deliveries" do
+      email_delivery = create :delivery, :immediate, :pending, delivery_method: "email", created_at: before_fix
+
+      task.invoke(dry_run)
+
+      expect(email_delivery.reload).to be_pending
+    end
+
+    context "when dry_run is true" do
+      let(:dry_run) { "true" }
+
+      it "does not update the deliveries" do
+        task.invoke(dry_run)
+
+        expect(sent_s3_delivery.reload).to be_pending
+      end
+
+      it "logs how many deliveries would be updated" do
+        task.invoke(dry_run)
+
+        expect(Rails.logger).to have_received(:info).with(
+          "Would mark 1 pending S3 deliveries with a delivery_reference created before 2026-11-19 09:43:18 UTC as delivered",
+        )
+      end
+    end
+
+    context "when dry_run is not given" do
+      it "aborts with a usage message" do
+        expect {
+          task.invoke
+        }.to raise_error(SystemExit)
+          .and output("usage: rake submissions:backfill_s3_delivered_at[<dry_run>]\n").to_stderr
+      end
+    end
+  end
+
   describe "submissions:disregard_bounced_delivery" do
     subject(:task) do
       Rake::Task["submissions:disregard_bounced_delivery"]

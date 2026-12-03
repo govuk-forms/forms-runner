@@ -293,6 +293,50 @@ namespace :submissions do
     end
   end
 
+  # One-off task to mark S3 deliveries sent before https://github.com/govuk-forms/forms-runner/pull/2508 as delivered.
+  # Before that change S3 deliveries never had delivered_at set, so they were counted by the
+  # form.submission.delivery.oldest_undelivered.age metric until the submission was deleted.
+  #
+  # The delivery_reference was only set after the upload to S3 succeeded, so a pending S3 delivery with a
+  # delivery_reference was delivered. It's marked as delivered at its last attempt, when the upload started.
+  #
+  # Only deliveries created up to a day after the change was merged, to allow time for it to be deployed, are updated,
+  # so that recent pending deliveries aren't marked as delivered. Set dry_run to true to log how many deliveries would be updated without updating them.
+  #
+  # This task can be removed once the deliveries it updates have been deleted by the 30-day retention.
+  #
+  # Example:
+  #
+  #   submissions:backfill_s3_delivered_at[true]
+  #
+  desc "Mark S3 deliveries sent before delivered_at was recorded for them as delivered"
+  task :backfill_s3_delivered_at, %i[dry_run] => :environment do |_, args|
+    dry_run_arg = args[:dry_run]
+    dry_run = dry_run_arg == "true"
+
+    usage_message = "usage: rake submissions:backfill_s3_delivered_at[<dry_run>]".freeze
+    abort usage_message unless dry_run_arg.in?(%w[true false])
+
+    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+
+    fix_merged_at = Time.zone.parse("2026-11-18T09:43:18Z")
+    cutoff = fix_merged_at + 1.day
+
+    deliveries = Delivery.s3.immediate.pending
+                         .where.not(delivery_reference: nil)
+                         .where(created_at: ...cutoff)
+
+    count = deliveries.count
+    deliveries_description = "#{count} pending S3 deliveries with a delivery_reference created before #{cutoff}"
+
+    if dry_run
+      Rails.logger.info "Would mark #{deliveries_description} as delivered"
+    else
+      updated_count = deliveries.update_all("delivered_at = COALESCE(last_attempt_at, created_at), updated_at = NOW()")
+      Rails.logger.info "Marked #{updated_count} of #{deliveries_description} as delivered"
+    end
+  end
+
   desc "Disregard bounced delivery"
   task :disregard_bounced_delivery, %i[delivery_reference] => :environment do |_, args|
     delivery_reference = args[:delivery_reference]
