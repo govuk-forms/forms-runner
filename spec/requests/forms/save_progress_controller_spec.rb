@@ -274,13 +274,72 @@ RSpec.describe Forms::SaveProgressController, type: :request do
             get_after_sign_in
           end
 
-          it "renders the page asking whether to replace the saved answers" do
-            expect(response).to render_template(:already_saved)
+          it "redirects to the page asking whether to replace the saved answers" do
+            expect(response).to redirect_to(show_overwrite_saved_progress_path(form.form_id, form.form_slug, mode:))
           end
 
           it "clears the return from One Login params" do
             expect(store).not_to have_key "return_from_one_login"
           end
+        end
+      end
+    end
+  end
+
+  describe "GET #show_overwrite" do
+    let(:locale) { nil }
+    let(:auth_session) do
+      {
+        auth: {
+          sub: "user-sub-123",
+          email: "test@example.com",
+          token: "a-token",
+          authenticated_at: Time.current.to_i,
+        },
+      }
+    end
+
+    let(:get_show_overwrite) do
+      get show_overwrite_saved_progress_path(mode:, form_id: form.form_id, form_slug: form.form_slug, locale:)
+    end
+
+    context "when the user is not signed in" do
+      let(:auth_session) { {} }
+
+      before { get_show_overwrite }
+
+      it "redirects to the save your progress page" do
+        expect(response).to redirect_to(save_progress_path(form.form_id, form.form_slug, mode:))
+      end
+    end
+
+    context "when the user does not have saved answers for the form" do
+      before { get_show_overwrite }
+
+      it "redirects to the save your progress page" do
+        expect(response).to redirect_to(save_progress_path(form.form_id, form.form_slug, mode:))
+      end
+    end
+
+    context "when the user already has saved answers for the form" do
+      before do
+        create(:incomplete_submission, user_id: "user-sub-123", form_id: form.form_id, answers: { "1" => { "text" => "previous answer" } }, mode:)
+        get_show_overwrite
+      end
+
+      it "renders the page asking whether to replace the saved answers" do
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:already_saved)
+      end
+
+      context "when the form is in Welsh" do
+        let(:available_languages) { %w[en cy] }
+        let(:api_url_suffix) { "/draft?language=cy" }
+        let(:locale) { :cy }
+
+        it "renders the page in Welsh" do
+          expect(response).to render_template(:already_saved)
+          expect(response.body).to include(I18n.t("forms.save_progress.already_saved.title", locale: :cy))
         end
       end
     end
@@ -525,8 +584,8 @@ RSpec.describe Forms::SaveProgressController, type: :request do
           post_create
         end
 
-        it "renders the page asking whether to replace the saved answers" do
-          expect(response).to render_template(:already_saved)
+        it "redirects to the page asking whether to replace the saved answers" do
+          expect(response).to redirect_to(show_overwrite_saved_progress_path(form.form_id, form.form_slug, mode:))
         end
 
         it "does not overwrite the saved answers" do
