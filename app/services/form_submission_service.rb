@@ -94,7 +94,18 @@ private
   end
 
   def enqueue_deliveries(submission)
-    immediate_delivery_configurations.each { |c| enqueue_delivery(c, submission) }
+    immediate_delivery_configurations.each do |delivery_configuration|
+      if skip_email_delivery_for_preview?(delivery_configuration)
+        Rails.logger.info "Not creating an email delivery for preview submission, as the submission email address has not been set"
+        next
+      end
+
+      enqueue_delivery(delivery_configuration, submission)
+    end
+  end
+
+  def skip_email_delivery_for_preview?(delivery_configuration)
+    delivery_configuration.delivery_method == "email" && mode.preview? && form.submission_email.blank?
   end
 
   def enqueue_delivery(delivery_configuration, submission)
