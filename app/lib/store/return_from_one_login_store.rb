@@ -65,5 +65,11 @@ module Store
 
       @store.dig(RETURN_FROM_ONE_LOGIN_KEY, LAST_LOCALE_KEY)
     end
+
+    def last_mode
+      raise MissingReturnParamsError if @store[RETURN_FROM_ONE_LOGIN_KEY].blank?
+
+      Mode.new(@store.dig(RETURN_FROM_ONE_LOGIN_KEY, LAST_MODE_KEY))
+    end
   end
 end
