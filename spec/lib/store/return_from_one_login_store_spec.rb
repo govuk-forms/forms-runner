@@ -91,4 +91,17 @@ RSpec.describe Store::ReturnFromOneLoginStore do
       expect { return_from_one_login_store.last_locale }.to raise_error(Store::ReturnFromOneLoginStore::MissingReturnParamsError)
     end
   end
+
+  describe "#last_mode" do
+    it "returns the stored mode" do
+      return_from_one_login_store.store_return_params(form:, mode: Mode.new("preview-draft"), locale:, return_to:)
+
+      expect(return_from_one_login_store.last_mode).to be_a(Mode)
+      expect(return_from_one_login_store.last_mode.to_s).to eq "preview-draft"
+    end
+
+    it "raises an error if the return params have not been stored" do
+      expect { return_from_one_login_store.last_mode }.to raise_error(Store::ReturnFromOneLoginStore::MissingReturnParamsError)
+    end
+  end
 end

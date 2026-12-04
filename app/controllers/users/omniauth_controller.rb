@@ -24,6 +24,7 @@ module Users
 
       form_path_params = auth_service.form_path_params
       CurrentRequestLoggingAttributes.form_id = form_path_params[:form_id]
+      CurrentRequestLoggingAttributes.preview = auth_service.return_from_one_login_store.last_mode.preview?
       EventLogger.log({ event: "logged_in_with_one_login", sign_in_journey: auth_service.return_to })
 
       redirect_after_sign_in
@@ -47,6 +48,7 @@ module Users
       begin
         return_from_one_login_store = auth_service.return_from_one_login_store
         CurrentRequestLoggingAttributes.form_id = return_from_one_login_store.form_id
+        CurrentRequestLoggingAttributes.preview = return_from_one_login_store.last_mode.preview?
         locale = return_from_one_login_store.last_locale
       rescue Store::ReturnFromOneLoginStore::MissingReturnParamsError => e
         CurrentRequestLoggingAttributes.rescued_exception = [e.class.name, e.message]

@@ -50,7 +50,17 @@ RSpec.describe Users::OmniauthController, type: :request do
       it "logs the form_id and sign_in_journey" do
         post "/auth/govuk_one_login"
 
-        expect(redirect_log_line).to include("form_id" => form_id, "sign_in_journey" => return_to)
+        expect(redirect_log_line).to include("form_id" => form_id, "sign_in_journey" => return_to, "preview" => "true")
+      end
+
+      context "when the mode is live" do
+        let(:mode) { "form" }
+
+        it "logs preview as false" do
+          post "/auth/govuk_one_login"
+
+          expect(redirect_log_line).to include("preview" => "false")
+        end
       end
     end
 
@@ -60,6 +70,7 @@ RSpec.describe Users::OmniauthController, type: :request do
 
         expect(redirect_log_line).to be_present
         expect(redirect_log_line).not_to have_key("form_id")
+        expect(redirect_log_line).not_to have_key("preview")
       end
     end
   end
@@ -102,7 +113,7 @@ RSpec.describe Users::OmniauthController, type: :request do
 
       it "logs the logged_in_with_one_login event with the form_id and sign_in_journey" do
         log_line = log_lines.find { |line| line["event"] == "logged_in_with_one_login" }
-        expect(log_line).to include("form_id" => form_id, "sign_in_journey" => return_to)
+        expect(log_line).to include("form_id" => form_id, "sign_in_journey" => return_to, "preview" => "true")
       end
 
       it "stores the user's email address on the session" do
@@ -342,7 +353,7 @@ RSpec.describe Users::OmniauthController, type: :request do
       end
 
       it "logs the logged_out_of_one_login event with the form_id" do
-        expect(log_lines).to include(a_hash_including("event" => "logged_out_of_one_login", "form_id" => form_id))
+        expect(log_lines).to include(a_hash_including("event" => "logged_out_of_one_login", "form_id" => form_id, "preview" => "true"))
       end
 
       it "redirects to the GOV.UK One Login signed out page" do

@@ -38,7 +38,9 @@ Rails.application.config.middleware.use OmniAuth::Builder do
 
     auth_service = AuthService.new(request.session)
     begin
-      CurrentRequestLoggingAttributes.form_id = auth_service.return_from_one_login_store.form_id
+      return_from_one_login_store = auth_service.return_from_one_login_store
+      CurrentRequestLoggingAttributes.form_id = return_from_one_login_store.form_id
+      CurrentRequestLoggingAttributes.preview = return_from_one_login_store.last_mode.preview?
     rescue Store::ReturnFromOneLoginStore::MissingReturnParamsError
       # continue if the form_id isn't present in the session - this will raise an error later on
     end
