@@ -45,11 +45,13 @@ Rails.application.routes.draw do
       post "what-do-you-want-to-do" => "forms/resume_options#continue", as: :resume_options_continue
       get "continue-saved-form" => "forms/continue_saved_form#new", as: :continue_saved_form
       get "continue-saved-form/signed-in" => "forms/continue_saved_form#signed_in", as: :continue_saved_form_signed_in
+      get "continue-saved-form/not-found" => "forms/continue_saved_form#not_found", as: :continue_saved_form_not_found
       post "continue-saved-form/not-found" => "forms/continue_saved_form#submit_not_found", as: :submit_continue_saved_form_not_found
       get "/save-your-progress" => "forms/save_progress#new", as: :save_progress
       get "/save-your-progress/after-sign-in" => "forms/save_progress#after_sign_in", as: :save_progress_after_sign_in
       get "/save-your-progress/sign-in-again" => "forms/save_progress#sign_in_again", as: :save_progress_sign_in_again
       post "/save-your-progress" => "forms/save_progress#create", as: :create_save_progress
+      get "/save-your-progress/overwrite" => "forms/save_progress#show_overwrite", as: :show_overwrite_saved_progress
       post "/save-your-progress/overwrite" => "forms/save_progress#overwrite", as: :overwrite_saved_progress
       get "/progress-saved" => "forms/save_progress#show", as: :progress_saved
       get "/submitted" => "forms/submitted#submitted", as: :form_submitted
@@ -77,6 +79,9 @@ Rails.application.routes.draw do
 
       # We don't currently support adding another answer for file upload questions, so these routes don't include an
       # `answer_index` param
+      # The GET route is needed so the language switcher works if the file upload page is re-rendered with an error
+      get "/:step_slug/upload-file" => "forms/step#show",
+          constraints: step_constraints
       post "/:step_slug/upload-file" => "forms/step#save_file_upload",
            as: :upload_file,
            constraints: step_constraints

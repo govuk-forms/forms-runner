@@ -28,8 +28,7 @@ module Forms
 
       auth_service.clear_return_from_one_login
 
-      saved = find_saved_progress
-      return render_already_saved(saved) if saved
+      return redirect_to(show_overwrite_saved_progress_path(current_context.form.id, current_context.form.form_slug)) if find_saved_progress
 
       save_progress_and_redirect
     end
@@ -42,10 +41,18 @@ module Forms
 
       return sign_out_and_sign_in_again unless @continue_with_one_login_input.continue?
 
-      saved = find_saved_progress
-      return render_already_saved(saved) if saved
+      return redirect_to(show_overwrite_saved_progress_path(current_context.form.id, current_context.form.form_slug)) if find_saved_progress
 
       save_progress_and_redirect
+    end
+
+    def show_overwrite
+      return redirect_to(save_progress_path(current_context.form.id, current_context.form.form_slug)) unless auth_service.logged_in?
+
+      saved = find_saved_progress
+      return redirect_to(save_progress_path(current_context.form.id, current_context.form.form_slug)) unless saved
+
+      render_already_saved(saved)
     end
 
     def overwrite

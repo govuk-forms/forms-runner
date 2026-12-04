@@ -85,19 +85,68 @@ RSpec.describe Forms::ContinueSavedFormController, type: :request do
           get continue_saved_form_path(mode:, form_id: form.form_id, form_slug: form.form_slug)
         end
 
-        it "shows the page saying their saved form could not be found" do
-          expect(response).to have_http_status(:not_found)
-          expect(response).to render_template(:not_found)
-          expect(response.body).to include(I18n.t("forms.continue_saved_form.not_found.title"))
+        it "redirects to the page saying their saved form could not be found" do
+          expect(response).to redirect_to(continue_saved_form_not_found_path(form.form_id, form.form_slug, mode:))
         end
+      end
+    end
+  end
 
-        it "asks whether the user wants to start a new form" do
-          expect(response.body).to include(I18n.t("helpers.legend.start_new_form_input.start_new_form"))
-        end
+  describe "GET #not_found" do
+    let(:signed_in_session) do
+      {
+        auth: {
+          sub: "user-sub-123",
+          email: "test@example.com",
+          token: "a-token",
+          authenticated_at: Time.current.to_i,
+        },
+      }
+    end
 
-        it "shows the email address the user is signed in with" do
-          expect(response.body).to include("<strong>test@example.com</strong>")
-        end
+    context "when the user is not signed in to GOV.UK One Login" do
+      before do
+        get continue_saved_form_not_found_path(mode:, form_id: form.form_id, form_slug: form.form_slug)
+      end
+
+      it "redirects to the continue saved form page" do
+        expect(response).to redirect_to(continue_saved_form_path(form.form_id, form.form_slug, mode:))
+      end
+    end
+
+    context "when the user is signed in and has saved progress for the form" do
+      let(:auth_session) { signed_in_session }
+
+      before do
+        create(:incomplete_submission, user_id: "user-sub-123", form_id: form.form_id, answers: { "1" => { "text" => "a saved answer" } }, mode:)
+
+        get continue_saved_form_not_found_path(mode:, form_id: form.form_id, form_slug: form.form_slug)
+      end
+
+      it "redirects to the continue saved form page" do
+        expect(response).to redirect_to(continue_saved_form_path(form.form_id, form.form_slug, mode:))
+      end
+    end
+
+    context "when the user is signed in and has no saved progress for the form" do
+      let(:auth_session) { signed_in_session }
+
+      before do
+        get continue_saved_form_not_found_path(mode:, form_id: form.form_id, form_slug: form.form_slug)
+      end
+
+      it "shows the page saying their saved form could not be found" do
+        expect(response).to have_http_status(:not_found)
+        expect(response).to render_template(:not_found)
+        expect(response.body).to include(I18n.t("forms.continue_saved_form.not_found.title"))
+      end
+
+      it "asks whether the user wants to start a new form" do
+        expect(response.body).to include(I18n.t("helpers.legend.start_new_form_input.start_new_form"))
+      end
+
+      it "shows the email address the user is signed in with" do
+        expect(response.body).to include("<strong>test@example.com</strong>")
       end
     end
   end
@@ -252,9 +301,8 @@ RSpec.describe Forms::ContinueSavedFormController, type: :request do
       context "and they have no saved progress for the form" do
         before { get_signed_in }
 
-        it "shows the page saying their saved form could not be found" do
-          expect(response).to have_http_status(:not_found)
-          expect(response).to render_template(:not_found)
+        it "redirects to the page saying their saved form could not be found" do
+          expect(response).to redirect_to(continue_saved_form_not_found_path(form.form_id, form.form_slug, mode:))
         end
       end
     end

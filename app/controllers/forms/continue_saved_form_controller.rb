@@ -22,6 +22,15 @@ module Forms
       load_saved_progress_and_redirect
     end
 
+    def not_found
+      unless auth_service.logged_in? && find_saved_progress.nil?
+        return redirect_to(continue_saved_form_path(current_context.form.id, current_context.form.form_slug))
+      end
+
+      @start_new_form_input = StartNewFormInput.new
+      render_not_found(status: :not_found)
+    end
+
     def submit_not_found
       return redirect_to(continue_saved_form_path(current_context.form.id, current_context.form.form_slug)) unless auth_service.logged_in?
 
@@ -43,8 +52,11 @@ module Forms
 
       current_context.start_new_form
 
-      @start_new_form_input = StartNewFormInput.new
-      render_not_found(status: :not_found)
+      redirect_to continue_saved_form_not_found_path(current_context.form.id, current_context.form.form_slug)
+    end
+
+    def find_saved_progress
+      IncompleteSubmission.find_by(user_id: auth_service.sub, form_id: current_context.form.id, mode: mode.to_s)
     end
 
     def render_not_found(status:)
