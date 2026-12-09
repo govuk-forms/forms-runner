@@ -5,12 +5,16 @@ class S3SubmissionService
     @journey = submission.journey
     @form = submission.form
     @file_upload_bucket_name = Settings.aws.file_upload_s3_bucket_name
+
+    @s3_bucket_aws_account_id = @delivery.s3_bucket_aws_account_id.presence || @form.s3_bucket_aws_account_id
+    @s3_bucket_name = @delivery.s3_bucket_name.presence || @form.s3_bucket_name
+    @s3_bucket_region = @delivery.s3_bucket_region.presence || @form.s3_bucket_region
   end
 
   def submit
-    raise StandardError, "S3 bucket name is not set on the form" if @form.s3_bucket_name.nil?
-    raise StandardError, "S3 bucket account ID is not set on the form" if @form.s3_bucket_aws_account_id.nil?
-    raise StandardError, "S3 bucket region is not set on the form" if @form.s3_bucket_region.nil?
+    raise StandardError, "S3 bucket name is not set" if @s3_bucket_name.blank?
+    raise StandardError, "S3 bucket account ID is not set" if @s3_bucket_aws_account_id.blank?
+    raise StandardError, "S3 bucket region is not set" if @s3_bucket_region.blank?
 
     # We send the uploaded files before the submissions CSV so that processors can have automations run when the CSV
     # file arrives and the referenced files will already be present
@@ -55,8 +59,8 @@ private
     source_key = file.uploaded_file_key
     target_key = uploaded_file_target_key(file)
     s3_client.copy_object({
-      bucket: @form.s3_bucket_name,
-      expected_bucket_owner: @form.s3_bucket_aws_account_id,
+      bucket: @s3_bucket_name,
+      expected_bucket_owner: @s3_bucket_aws_account_id,
       copy_source: "/#{@file_upload_bucket_name}/#{source_key}",
       key: target_key,
       tagging_directive: "REPLACE", # we don't want to copy tags
@@ -70,8 +74,8 @@ private
   def upload_submission_to_s3(submission_content, key)
     s3_client.put_object({
       body: submission_content,
-      bucket: @form.s3_bucket_name,
-      expected_bucket_owner: @form.s3_bucket_aws_account_id,
+      bucket: @s3_bucket_name,
+      expected_bucket_owner: @s3_bucket_aws_account_id,
       key: key,
     })
     Rails.logger.info("Uploaded submission to S3", { key: })
@@ -82,7 +86,7 @@ private
 
   def s3_client
     @s3_client ||= Aws::S3::Client.new(
-      region: @form.s3_bucket_region,
+      region: @s3_bucket_region,
       credentials: assume_role,
     )
   end

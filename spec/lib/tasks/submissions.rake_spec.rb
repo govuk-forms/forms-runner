@@ -74,6 +74,19 @@ RSpec.describe "submissions.rake", type: :task do
         expect { task.invoke("test_ref") }.to output(a_string_including("submission_email: #{delivery.submission_email}")).to_stdout
       end
     end
+
+    context "when the delivery method is S3" do
+      let!(:delivery) { create :delivery, :s3, submissions: [submission] }
+
+      it "displays the submission S3 bucket details" do
+        expect { task.invoke("test_ref") }
+          .to output(a_string_including(<<-STDOUT)).to_stdout
+  s3_bucket_aws_account_id: #{delivery.s3_bucket_aws_account_id}
+  s3_bucket_name: #{delivery.s3_bucket_name}
+  s3_bucket_region: #{delivery.s3_bucket_region}
+          STDOUT
+      end
+    end
   end
 
   describe "submissions:list_undelivered_deliveries" do

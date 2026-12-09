@@ -238,13 +238,32 @@ RSpec.describe S3SubmissionService do
           service.submit
         end
       end
+
+      context "when the delivery record has details for the S3 bucket" do
+        let(:delivery) { build :delivery, :s3, s3_bucket_aws_account_id: "1111", s3_bucket_name: "new-bucket", s3_bucket_region: "us-east-1" }
+
+        it "uploads to that S3 bucket" do
+          expect(Aws::S3::Client)
+            .to receive(:new)
+            .with(region: "us-east-1", credentials: mock_credentials)
+
+          expect(mock_s3_client)
+            .to receive(:put_object)
+            .with(a_hash_including(
+                    bucket: "new-bucket",
+                    expected_bucket_owner: "1111",
+                  ))
+
+          service.submit
+        end
+      end
     end
 
     context "when the form's s3_bucket_name is nil" do
       let(:s3_bucket_name) { nil }
 
       it "raises an error" do
-        expect { service.submit }.to raise_error("S3 bucket name is not set on the form")
+        expect { service.submit }.to raise_error("S3 bucket name is not set")
       end
     end
 
@@ -252,7 +271,7 @@ RSpec.describe S3SubmissionService do
       let(:s3_bucket_aws_account_id) { nil }
 
       it "raises an error" do
-        expect { service.submit }.to raise_error("S3 bucket account ID is not set on the form")
+        expect { service.submit }.to raise_error("S3 bucket account ID is not set")
       end
     end
 
@@ -260,7 +279,7 @@ RSpec.describe S3SubmissionService do
       let(:s3_bucket_region) { nil }
 
       it "raises an error" do
-        expect { service.submit }.to raise_error("S3 bucket region is not set on the form")
+        expect { service.submit }.to raise_error("S3 bucket region is not set")
       end
     end
 
