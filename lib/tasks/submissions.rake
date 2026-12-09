@@ -244,6 +244,59 @@ namespace :submissions do
     end
   end
 
+  desc "Retry a single immediate delivery, using the latest delivery configuration"
+  task :redo_delivery, %i[delivery_id dry_run] => :environment do |_, args|
+    delivery_id = Integer(args[:delivery_id], 10, exception: false)
+    dry_run_arg = args[:dry_run]
+    dry_run = args[:dry_run] == "true"
+
+    usage_message = "usage: rake submissions:redo_delivery[<delivery_id>, <dry_run>]".freeze
+    abort usage_message unless delivery_id&.positive? && dry_run_arg.in?(%w[true false])
+
+    log_dry_run(dry_run)
+
+    delivery = Delivery.find_by(id: delivery_id)
+    abort "Delivery with ID #{delivery_id} not found" if delivery.nil?
+    abort "Delivery with ID #{delivery_id} is a #{delivery.delivery_schedule} delivery, only immediate deliveries can be retried" unless delivery.immediate?
+
+    submission = delivery.submissions.sole
+    mode = Mode.new(submission.mode)
+    form_id = submission.form_id
+
+    delivery_configurations = Api::DeliveryConfigurationResource.from_form(form_id, draft: mode.preview_draft?)
+    delivery_configuration = delivery_configurations.filter { |c| c.delivery_schedule == "immediate" && c.delivery_method == delivery.delivery_method }.sole
+
+    delivery_description = "#{delivery.delivery_method} delivery with delivery_id: #{delivery.id} and status: #{delivery.status} for submission with reference: #{submission.reference} and mode: #{mode} for form with ID: #{form_id}"
+    configuration_description = "current #{mode} delivery configuration"
+
+    if dry_run
+      Rails.logger.info "Would retry #{delivery_description} with #{configuration_description}"
+    else
+      Rails.logger.info "Retrying #{delivery_description} with #{configuration_description}"
+      method_attrs = case delivery_configuration.delivery_method.to_sym
+                     when :email
+                       {
+                         submission_email: delivery_configuration.submission_email,
+                       }
+                     when :s3
+                       {
+                         s3_bucket_name: delivery_configuration.s3_bucket_name,
+                         s3_bucket_aws_account_id: delivery_configuration.s3_bucket_aws_account_id,
+                         s3_bucket_region: delivery_configuration.s3_bucket_region,
+                       }
+                     else
+                       raise "Don't know how to handle delivery method: #{delivery_configuration.delivery_method}"
+                     end
+
+      delivery.update!(
+        formats: delivery_configuration.formats,
+        **method_attrs,
+      )
+
+      immediate_delivery_job_class(delivery).perform_later(delivery)
+    end
+  end
+
   # Delete a single immediate delivery that will never be delivered, for example because an uploaded file is missing
   # from S3, so that it is no longer counted by the form.submission.delivery.oldest_undelivered.age metric.
   #
