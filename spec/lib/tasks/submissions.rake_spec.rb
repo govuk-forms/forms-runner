@@ -898,14 +898,10 @@ RSpec.describe "submissions.rake", type: :task do
     let(:end_time) { "2024-01-02T00:00:00Z" }
     let(:dry_run) { "false" }
 
-    let(:form_document) { build :form_document, :with_steps, form_id: }
-    let(:delivery_configurations) { form_document.delivery_configurations }
-
     let!(:early_matching_submission) do
       create :submission,
              :sent,
              form_id:,
-             form_document:,
              created_at: Time.parse("2024-01-01T12:00:00Z"),
              reference: "ref1"
     end
@@ -914,7 +910,6 @@ RSpec.describe "submissions.rake", type: :task do
       create :submission,
              :sent,
              form_id:,
-             form_document:,
              created_at: Time.parse("2024-01-01T18:00:00Z"),
              reference: "ref2"
     end
@@ -935,52 +930,24 @@ RSpec.describe "submissions.rake", type: :task do
              reference: "ref4"
     end
 
-    before do
-      req_headers = { "Accept" => "application/json" }
-      ActiveResource::HttpMock.respond_to do |mock|
-        mock.get "/api/v3/forms/#{form_id}/delivery-configurations/current", req_headers, delivery_configurations.to_json
-        mock.get "/api/v3/forms/#{form_id}/delivery-configurations/draft", req_headers, delivery_configurations.to_json
-      end
-    end
-
     context "with valid arguments" do
       let(:valid_args) { [form_id, start_time, end_time, dry_run] }
 
       it "enqueues the immediate deliveries of matching submissions for re-delivery" do
         expect {
           task.invoke(*valid_args)
-        }.to have_enqueued_job(SendSubmissionJob).exactly(2).times
-
-        expect(SendSubmissionJob).to have_been_enqueued.with(early_matching_submission.deliveries.second)
-        expect(SendSubmissionJob).to have_been_enqueued.with(late_matching_submission.deliveries.second)
-      end
-
-      it "creates new delivery records for each re-delivery" do
-        expect {
-          task.invoke(*valid_args)
-        }.to change(Delivery, :count).by(2)
-      end
-
-      context "when the current delivery configuration has a different submission email address to the form document" do
-        let(:delivery_configurations) do
-          [build(:delivery_configuration, :immediate_email, submission_email: "newsubmissions@example.gov.uk")]
-        end
-
-        it "uses the submission email address from the delivery configuration" do
-          expect {
-            task.invoke(*valid_args)
-          }.to have_enqueued_job(SendSubmissionJob).at_least(1).times
-           .with(an_object_having_attributes(
-                   submission_email: "newsubmissions@example.gov.uk",
-                 ))
-        end
+        }.to have_enqueued_job(SendSubmissionJob).with(early_matching_submission.deliveries.sole)
+                                                 .and have_enqueued_job(SendSubmissionJob).with(late_matching_submission.deliveries.sole)
       end
 
       it "does not enqueue non-matching submissions" do
-        task.invoke(*valid_args)
+        expect {
+          task.invoke(*valid_args)
+        }.not_to have_enqueued_job(SendSubmissionJob).with(non_matching_submission_different_form.deliveries.sole)
 
-        expect(SendSubmissionJob).not_to have_been_enqueued.with(non_matching_submission_different_form.deliveries.last)
-        expect(SendSubmissionJob).not_to have_been_enqueued.with(non_matching_submission_different_time.deliveries.last)
+        expect {
+          task.invoke(*valid_args)
+        }.not_to have_enqueued_job(SendSubmissionJob).with(non_matching_submission_different_time.deliveries.sole)
       end
 
       context "when a matching submission has an S3 delivery" do
@@ -993,11 +960,11 @@ RSpec.describe "submissions.rake", type: :task do
         end
 
         it "still enqueues a job for the email delivery" do
+          email_delivery = early_matching_submission.deliveries.email.sole
+
           expect {
             task.invoke(*valid_args)
-          }.to have_enqueued_job(SendSubmissionJob).at_least(1).times
-
-          expect(SendSubmissionJob).to have_been_enqueued.with(early_matching_submission.deliveries.email.second)
+          }.to have_enqueued_job(SendSubmissionJob).with(email_delivery)
         end
       end
 
