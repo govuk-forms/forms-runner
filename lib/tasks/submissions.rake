@@ -227,7 +227,7 @@ namespace :submissions do
     usage_message = "usage: rake submissions:retry_delivery[<delivery_id>,<dry_run>]".freeze
     abort usage_message unless delivery_id&.positive? && dry_run_arg.in?(%w[true false])
 
-    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+    log_dry_run(dry_run)
 
     delivery = Delivery.find_by(id: delivery_id)
     abort "Delivery with ID #{delivery_id} not found" if delivery.nil?
@@ -269,7 +269,7 @@ namespace :submissions do
     usage_message = "usage: rake submissions:delete_delivery[<delivery_id>,<dry_run>]".freeze
     abort usage_message unless delivery_id&.positive? && dry_run_arg.in?(%w[true false])
 
-    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+    log_dry_run(dry_run)
 
     delivery = Delivery.find_by(id: delivery_id)
     abort "Delivery with ID #{delivery_id} not found" if delivery.nil?
@@ -340,7 +340,7 @@ namespace :submissions do
       abort "Error: Start timestamp must be before end timestamp"
     end
 
-    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+    log_dry_run(dry_run)
 
     deliveries = Delivery.failed
                          .joins(:submissions)
@@ -389,7 +389,7 @@ namespace :submissions do
                                          .where(created_at: start_time..end_time)
 
     Rails.logger.info "Time range: #{start_time} to #{end_time}"
-    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+    log_dry_run(dry_run)
 
     if submissions_to_redeliver.any?
       Rails.logger.info "Found #{submissions_to_redeliver.count} submissions to re-deliver for form ID: #{form_id}"
@@ -456,7 +456,7 @@ namespace :submissions do
                                       .distinct
 
     Rails.logger.info "Time range: #{start_time} to #{end_time}"
-    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+    log_dry_run(dry_run)
 
     if deliveries_to_redeliver.any?
       Rails.logger.info "Found #{deliveries_to_redeliver.count} submission batches to re-deliver for form ID: #{form_id}"
@@ -557,4 +557,8 @@ def age_in_words(time)
   days, remaining_minutes = total_minutes.divmod(24 * 60)
   hours, minutes = remaining_minutes.divmod(60)
   "#{days}d #{hours}h #{minutes}m"
+end
+
+def log_dry_run(dry_run)
+  Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
 end
