@@ -263,5 +263,13 @@ RSpec.describe S3SubmissionService do
         expect { service.submit }.to raise_error("S3 bucket region is not set on the form")
       end
     end
+
+    context "when the submission format is empty" do
+      let(:delivery) { build :delivery, formats: [] }
+
+      it "raises an error" do
+        expect { service.submit }.to raise_error("Unsupported submission format: []")
+      end
+    end
   end
 end

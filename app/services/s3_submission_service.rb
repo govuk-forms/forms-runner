@@ -23,7 +23,7 @@ class S3SubmissionService
       when %w[json]
         [generate_json_submission, generate_key("form_submission.json")]
       else
-        raise StandardError, "Unsupported submission format: #{formats.inspect}"
+        raise StandardError, "Unsupported submission format: #{@delivery.formats.inspect}"
       end
 
     upload_submission_to_s3(submission_content, key)
