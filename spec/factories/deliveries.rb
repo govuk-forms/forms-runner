@@ -12,6 +12,15 @@ FactoryBot.define do
       submission_email { Faker::Internet.email domain: "example.gov.uk" }
     end
 
+    trait :s3 do
+      formats { %w[csv] }
+
+      delivery_method { "s3" }
+      s3_bucket_aws_account_id { Faker::Bank.account_number }
+      s3_bucket_name { Faker::Internet.slug }
+      s3_bucket_region { "eu-west-2" }
+    end
+
     trait :not_sent do
       delivery_reference { nil }
     end

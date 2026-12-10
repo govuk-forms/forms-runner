@@ -227,7 +227,7 @@ namespace :submissions do
     usage_message = "usage: rake submissions:retry_delivery[<delivery_id>,<dry_run>]".freeze
     abort usage_message unless delivery_id&.positive? && dry_run_arg.in?(%w[true false])
 
-    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+    log_dry_run(dry_run)
 
     delivery = Delivery.find_by(id: delivery_id)
     abort "Delivery with ID #{delivery_id} not found" if delivery.nil?
@@ -240,6 +240,59 @@ namespace :submissions do
       Rails.logger.info "Would retry #{delivery_description}"
     else
       Rails.logger.info "Retrying #{delivery_description}"
+      immediate_delivery_job_class(delivery).perform_later(delivery)
+    end
+  end
+
+  desc "Retry a single immediate delivery, using the latest delivery configuration"
+  task :redo_delivery, %i[delivery_id dry_run] => :environment do |_, args|
+    delivery_id = Integer(args[:delivery_id], 10, exception: false)
+    dry_run_arg = args[:dry_run]
+    dry_run = args[:dry_run] == "true"
+
+    usage_message = "usage: rake submissions:redo_delivery[<delivery_id>, <dry_run>]".freeze
+    abort usage_message unless delivery_id&.positive? && dry_run_arg.in?(%w[true false])
+
+    log_dry_run(dry_run)
+
+    delivery = Delivery.find_by(id: delivery_id)
+    abort "Delivery with ID #{delivery_id} not found" if delivery.nil?
+    abort "Delivery with ID #{delivery_id} is a #{delivery.delivery_schedule} delivery, only immediate deliveries can be retried" unless delivery.immediate?
+
+    submission = delivery.submissions.sole
+    mode = Mode.new(submission.mode)
+    form_id = submission.form_id
+
+    delivery_configurations = Api::DeliveryConfigurationResource.from_form(form_id, draft: mode.preview_draft?)
+    delivery_configuration = delivery_configurations.filter { |c| c.delivery_schedule == "immediate" && c.delivery_method == delivery.delivery_method }.sole
+
+    delivery_description = "#{delivery.delivery_method} delivery with delivery_id: #{delivery.id} and status: #{delivery.status} for submission with reference: #{submission.reference} and mode: #{mode} for form with ID: #{form_id}"
+    configuration_description = "current #{mode} delivery configuration"
+
+    if dry_run
+      Rails.logger.info "Would retry #{delivery_description} with #{configuration_description}"
+    else
+      Rails.logger.info "Retrying #{delivery_description} with #{configuration_description}"
+      method_attrs = case delivery_configuration.delivery_method.to_sym
+                     when :email
+                       {
+                         submission_email: delivery_configuration.submission_email,
+                       }
+                     when :s3
+                       {
+                         s3_bucket_name: delivery_configuration.s3_bucket_name,
+                         s3_bucket_aws_account_id: delivery_configuration.s3_bucket_aws_account_id,
+                         s3_bucket_region: delivery_configuration.s3_bucket_region,
+                       }
+                     else
+                       raise "Don't know how to handle delivery method: #{delivery_configuration.delivery_method}"
+                     end
+
+      delivery.update!(
+        formats: delivery_configuration.formats,
+        **method_attrs,
+      )
+
       immediate_delivery_job_class(delivery).perform_later(delivery)
     end
   end
@@ -269,7 +322,7 @@ namespace :submissions do
     usage_message = "usage: rake submissions:delete_delivery[<delivery_id>,<dry_run>]".freeze
     abort usage_message unless delivery_id&.positive? && dry_run_arg.in?(%w[true false])
 
-    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+    log_dry_run(dry_run)
 
     delivery = Delivery.find_by(id: delivery_id)
     abort "Delivery with ID #{delivery_id} not found" if delivery.nil?
@@ -340,7 +393,7 @@ namespace :submissions do
       abort "Error: Start timestamp must be before end timestamp"
     end
 
-    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+    log_dry_run(dry_run)
 
     deliveries = Delivery.failed
                          .joins(:submissions)
@@ -389,32 +442,17 @@ namespace :submissions do
                                          .where(created_at: start_time..end_time)
 
     Rails.logger.info "Time range: #{start_time} to #{end_time}"
-    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+    log_dry_run(dry_run)
 
     if submissions_to_redeliver.any?
       Rails.logger.info "Found #{submissions_to_redeliver.count} submissions to re-deliver for form ID: #{form_id}"
-
-      draft_delivery_configurations = Api::DeliveryConfigurationResource.from_form(form_id, draft: true)
-      current_delivery_configurations = Api::DeliveryConfigurationResource.from_form(form_id, draft: false)
 
       submissions_to_redeliver.each do |submission|
         if dry_run
           Rails.logger.info "Would re-deliver submission with reference #{submission.reference}"
         else
           Rails.logger.info "Re-delivering submission email for submission with reference #{submission.reference}"
-
-          delivery_configurations = Mode.new(submission.mode).preview_draft? ? draft_delivery_configurations : current_delivery_configurations
-
-          immediate_email_deliveries = delivery_configurations.filter { |c| c.delivery_schedule == "immediate" && c.delivery_method == "email" }
-
-          immediate_email_deliveries.each do |delivery_configuration|
-            delivery = submission.deliveries.create!(
-              delivery_schedule: :immediate,
-              delivery_method: delivery_configuration.delivery_method,
-              formats: delivery_configuration.formats,
-              submission_email: delivery_configuration.try(:submission_email),
-            )
-
+          submission.deliveries.immediate.email.each do |delivery|
             SendSubmissionJob.perform_later(delivery)
           end
         end
@@ -456,7 +494,7 @@ namespace :submissions do
                                       .distinct
 
     Rails.logger.info "Time range: #{start_time} to #{end_time}"
-    Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
+    log_dry_run(dry_run)
 
     if deliveries_to_redeliver.any?
       Rails.logger.info "Found #{deliveries_to_redeliver.count} submission batches to re-deliver for form ID: #{form_id}"
@@ -510,7 +548,7 @@ def print_delivery_details(delivery, indent: "")
   puts "#{indent}Delivery #{delivery.id} (#{delivery.delivery_method}, #{delivery.delivery_schedule})"
   puts "#{indent}  status: #{delivery.status}"
   puts "#{indent}  delivery_reference: #{delivery.delivery_reference.presence || '(none, the email has not yet been sent by SES)'}"
-  %i[submission_email batch_begin_at created_at last_attempt_at delivered_at failed_at failure_reason].each do |attribute|
+  %i[submission_email s3_bucket_aws_account_id s3_bucket_name s3_bucket_region batch_begin_at created_at last_attempt_at delivered_at failed_at failure_reason].each do |attribute|
     value = delivery.public_send(attribute)
     puts "#{indent}  #{attribute}: #{value}" if value.present?
   end
@@ -557,4 +595,8 @@ def age_in_words(time)
   days, remaining_minutes = total_minutes.divmod(24 * 60)
   hours, minutes = remaining_minutes.divmod(60)
   "#{days}d #{hours}h #{minutes}m"
+end
+
+def log_dry_run(dry_run)
+  Rails.logger.info "Dry run mode: #{dry_run ? 'enabled' : 'disabled'}"
 end

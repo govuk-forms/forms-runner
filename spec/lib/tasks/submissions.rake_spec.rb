@@ -74,6 +74,19 @@ RSpec.describe "submissions.rake", type: :task do
         expect { task.invoke("test_ref") }.to output(a_string_including("submission_email: #{delivery.submission_email}")).to_stdout
       end
     end
+
+    context "when the delivery method is S3" do
+      let!(:delivery) { create :delivery, :s3, submissions: [submission] }
+
+      it "displays the submission S3 bucket details" do
+        expect { task.invoke("test_ref") }
+          .to output(a_string_including(<<-STDOUT)).to_stdout
+  s3_bucket_aws_account_id: #{delivery.s3_bucket_aws_account_id}
+  s3_bucket_name: #{delivery.s3_bucket_name}
+  s3_bucket_region: #{delivery.s3_bucket_region}
+          STDOUT
+      end
+    end
   end
 
   describe "submissions:list_undelivered_deliveries" do
@@ -364,6 +377,185 @@ RSpec.describe "submissions.rake", type: :task do
             task.invoke(delivery.id.to_s)
           }.to raise_error(SystemExit)
             .and output("usage: rake submissions:retry_delivery[<delivery_id>,<dry_run>]\n").to_stderr
+        }.not_to have_enqueued_job
+      end
+    end
+  end
+
+  describe "submissions:redo_delivery" do
+    subject(:task) do
+      Rake::Task["submissions:redo_delivery"]
+    end
+
+    let(:dry_run) { "false" }
+    let(:delivery_id) { delivery.id.to_s }
+
+    let(:email_delivery_configuration) { build(:delivery_configuration, :immediate_email, formats: %w[csv json]) }
+    let(:s3_delivery_configuration) { build(:delivery_configuration, :immediate_s3, formats: %w[csv json], s3_bucket_region: "eu-west-1") }
+    let(:draft_delivery_configuration) { build(:delivery_configuration, :immediate_email, formats: %w[json], submission_email: "newsubmissions@example.gov.uk") }
+    let(:current_delivery_configurations) do
+      [
+        email_delivery_configuration,
+        s3_delivery_configuration,
+        build(:delivery_configuration, :daily_email),
+      ]
+    end
+    let(:draft_delivery_configurations) do
+      [
+        draft_delivery_configuration,
+      ]
+    end
+
+    let!(:delivery) { create :delivery, :email, :bounced, submissions: [submission] }
+    let(:submission) { create :submission, form_id: 1, reference: "submission-reference", mode: mode }
+    let(:mode) { "form" }
+
+    before do
+      req_headers = { "Accept" => "application/json" }
+      ActiveResource::HttpMock.respond_to do |mock|
+        mock.get "/api/v3/forms/1/delivery-configurations/current", req_headers, current_delivery_configurations.to_json
+        mock.get "/api/v3/forms/1/delivery-configurations/draft", req_headers, draft_delivery_configurations.to_json
+      end
+
+      create :delivery, :bounced, submissions: [submission]
+    end
+
+    context "when the delivery is an immediate email delivery" do
+      it "only enqueues a job to send the submission email for the given delivery" do
+        expect {
+          task.invoke(delivery_id, dry_run)
+        }.to have_enqueued_job.exactly(:once)
+         .and have_enqueued_job(SendSubmissionJob)
+         .with(delivery)
+      end
+
+      it "uses the latest delivery configuration for the form" do
+        expect {
+          task.invoke(delivery_id, dry_run)
+        }.to have_enqueued_job(SendSubmissionJob)
+         .with(an_object_having_attributes(
+                 formats: email_delivery_configuration.formats,
+                 submission_email: email_delivery_configuration.submission_email,
+               ))
+      end
+
+      it "updates the delivery record with the latest delivery configuration" do
+        expect {
+          task.invoke(delivery_id, dry_run)
+          delivery.reload
+        }.to change(delivery, :formats).to(email_delivery_configuration.formats)
+         .and change(delivery, :submission_email).to(email_delivery_configuration.submission_email)
+         .and not_change(delivery, :delivery_method).from("email")
+      end
+    end
+
+    context "when the delivery is an immediate S3 delivery" do
+      let!(:delivery) { create :delivery, :s3, :failed, submissions: [submission] }
+
+      it "only enqueues a job to upload the submission to S3 for the given delivery" do
+        expect {
+          task.invoke(delivery.id.to_s, dry_run)
+        }.to have_enqueued_job.exactly(:once)
+         .and have_enqueued_job(SendS3SubmissionJob)
+         .with(delivery)
+      end
+
+      it "uses the latest delivery configuration for the form" do
+        expect {
+          task.invoke(delivery_id, dry_run)
+        }.to have_enqueued_job(SendS3SubmissionJob)
+         .with(an_object_having_attributes(
+                 formats: s3_delivery_configuration.formats,
+                 s3_bucket_name: s3_delivery_configuration.s3_bucket_name,
+                 s3_bucket_aws_account_id: s3_delivery_configuration.s3_bucket_aws_account_id,
+                 s3_bucket_region: s3_delivery_configuration.s3_bucket_region,
+               ))
+      end
+
+      it "updates the delivery record with the latest delivery configuration" do
+        expect {
+          task.invoke(delivery_id, dry_run)
+          delivery.reload
+        }.to change(delivery, :formats).to(email_delivery_configuration.formats)
+         .and change(delivery, :s3_bucket_aws_account_id).to(s3_delivery_configuration.s3_bucket_aws_account_id)
+         .and change(delivery, :s3_bucket_name).to(s3_delivery_configuration.s3_bucket_name)
+         .and change(delivery, :s3_bucket_region).to(s3_delivery_configuration.s3_bucket_region)
+         .and not_change(delivery, :delivery_method).from("s3")
+      end
+    end
+
+    context "when the delivery is for a draft submission" do
+      let(:mode) { "preview-draft" }
+
+      it "updates the delivery record with the latest delivery configuration for the draft form" do
+        expect {
+          task.invoke(delivery_id, dry_run)
+          delivery.reload
+        }.to change(delivery, :formats).to(draft_delivery_configuration.formats)
+         .and change(delivery, :submission_email).to(draft_delivery_configuration.submission_email)
+         .and not_change(delivery, :delivery_method)
+      end
+    end
+
+    context "when the delivery is a batch delivery" do
+      let!(:delivery) { create :delivery, :daily_scheduled_delivery, :failed, submissions: [submission] }
+
+      it "aborts without enqueuing a job" do
+        expect {
+          expect {
+            task.invoke(delivery.id.to_s, dry_run)
+          }.to raise_error(SystemExit)
+            .and output("Delivery with ID #{delivery.id} is a daily delivery, only immediate deliveries can be retried\n").to_stderr
+        }.not_to have_enqueued_job
+      end
+    end
+
+    context "when dry_run is true" do
+      let(:dry_run) { "true" }
+
+      it "does not enqueue a job" do
+        expect {
+          task.invoke(delivery_id, dry_run)
+        }.not_to have_enqueued_job
+      end
+
+      it "logs the delivery that would be retried" do
+        allow(Rails.logger).to receive(:info)
+        expect(Rails.logger).to receive(:info).with("Would retry email delivery with delivery_id: #{delivery.id} and status: failed for submission with reference: submission-reference and mode: form for form with ID: 1 with current form delivery configuration")
+
+        task.invoke(delivery_id, dry_run)
+      end
+    end
+
+    context "when the delivery ID has a leading zero" do
+      let!(:delivery) { create :delivery, :bounced, id: 1_000_000_000, submissions: [submission] }
+
+      it "treats the ID as a decimal number" do
+        expect {
+          task.invoke("01000000000", dry_run)
+        }.to have_enqueued_job(SendSubmissionJob)
+         .with(delivery)
+      end
+    end
+
+    context "when given a delivery reference that starts with the ID of a delivery" do
+      it "aborts with a usage message without enqueuing a job" do
+        expect {
+          expect {
+            task.invoke("#{delivery.id}b01a1d3d5707c-9adbf550", dry_run)
+          }.to raise_error(SystemExit)
+            .and output("usage: rake submissions:redo_delivery[<delivery_id>, <dry_run>]\n").to_stderr
+        }.not_to have_enqueued_job
+      end
+    end
+
+    context "without a dry_run argument" do
+      it "aborts with a usage message without enqueuing a job" do
+        expect {
+          expect {
+            task.invoke(delivery.id.to_s)
+          }.to raise_error(SystemExit)
+            .and output("usage: rake submissions:redo_delivery[<delivery_id>, <dry_run>]\n").to_stderr
         }.not_to have_enqueued_job
       end
     end
@@ -706,14 +898,10 @@ RSpec.describe "submissions.rake", type: :task do
     let(:end_time) { "2024-01-02T00:00:00Z" }
     let(:dry_run) { "false" }
 
-    let(:form_document) { build :form_document, :with_steps, form_id: }
-    let(:delivery_configurations) { form_document.delivery_configurations }
-
     let!(:early_matching_submission) do
       create :submission,
              :sent,
              form_id:,
-             form_document:,
              created_at: Time.parse("2024-01-01T12:00:00Z"),
              reference: "ref1"
     end
@@ -722,7 +910,6 @@ RSpec.describe "submissions.rake", type: :task do
       create :submission,
              :sent,
              form_id:,
-             form_document:,
              created_at: Time.parse("2024-01-01T18:00:00Z"),
              reference: "ref2"
     end
@@ -743,52 +930,24 @@ RSpec.describe "submissions.rake", type: :task do
              reference: "ref4"
     end
 
-    before do
-      req_headers = { "Accept" => "application/json" }
-      ActiveResource::HttpMock.respond_to do |mock|
-        mock.get "/api/v3/forms/#{form_id}/delivery-configurations/current", req_headers, delivery_configurations.to_json
-        mock.get "/api/v3/forms/#{form_id}/delivery-configurations/draft", req_headers, delivery_configurations.to_json
-      end
-    end
-
     context "with valid arguments" do
       let(:valid_args) { [form_id, start_time, end_time, dry_run] }
 
       it "enqueues the immediate deliveries of matching submissions for re-delivery" do
         expect {
           task.invoke(*valid_args)
-        }.to have_enqueued_job(SendSubmissionJob).exactly(2).times
-
-        expect(SendSubmissionJob).to have_been_enqueued.with(early_matching_submission.deliveries.second)
-        expect(SendSubmissionJob).to have_been_enqueued.with(late_matching_submission.deliveries.second)
-      end
-
-      it "creates new delivery records for each re-delivery" do
-        expect {
-          task.invoke(*valid_args)
-        }.to change(Delivery, :count).by(2)
-      end
-
-      context "when the current delivery configuration has a different submission email address to the form document" do
-        let(:delivery_configurations) do
-          [build(:delivery_configuration, :immediate_email, submission_email: "newsubmissions@example.gov.uk")]
-        end
-
-        it "uses the submission email address from the delivery configuration" do
-          expect {
-            task.invoke(*valid_args)
-          }.to have_enqueued_job(SendSubmissionJob).at_least(1).times
-           .with(an_object_having_attributes(
-                   submission_email: "newsubmissions@example.gov.uk",
-                 ))
-        end
+        }.to have_enqueued_job(SendSubmissionJob).with(early_matching_submission.deliveries.sole)
+                                                 .and have_enqueued_job(SendSubmissionJob).with(late_matching_submission.deliveries.sole)
       end
 
       it "does not enqueue non-matching submissions" do
-        task.invoke(*valid_args)
+        expect {
+          task.invoke(*valid_args)
+        }.not_to have_enqueued_job(SendSubmissionJob).with(non_matching_submission_different_form.deliveries.sole)
 
-        expect(SendSubmissionJob).not_to have_been_enqueued.with(non_matching_submission_different_form.deliveries.last)
-        expect(SendSubmissionJob).not_to have_been_enqueued.with(non_matching_submission_different_time.deliveries.last)
+        expect {
+          task.invoke(*valid_args)
+        }.not_to have_enqueued_job(SendSubmissionJob).with(non_matching_submission_different_time.deliveries.sole)
       end
 
       context "when a matching submission has an S3 delivery" do
@@ -801,11 +960,11 @@ RSpec.describe "submissions.rake", type: :task do
         end
 
         it "still enqueues a job for the email delivery" do
+          email_delivery = early_matching_submission.deliveries.email.sole
+
           expect {
             task.invoke(*valid_args)
-          }.to have_enqueued_job(SendSubmissionJob).at_least(1).times
-
-          expect(SendSubmissionJob).to have_been_enqueued.with(early_matching_submission.deliveries.email.second)
+          }.to have_enqueued_job(SendSubmissionJob).with(email_delivery)
         end
       end
 

@@ -4,15 +4,28 @@ FactoryBot.define do
     delivery_schedule { "immediate" }
     formats { [] }
 
-    trait :immediate_email do
+    trait :email do
       delivery_method { "email" }
+      submission_email { Faker::Internet.email domain: "example.gov.uk" }
+    end
+
+    trait :s3 do
+      formats { %w[csv] }
+
+      delivery_method { "s3" }
+      s3_bucket_aws_account_id { Faker::Bank.account_number }
+      s3_bucket_name { Faker::Internet.slug }
+      s3_bucket_region { "eu-west-2" }
+    end
+
+    trait :immediate_email do
+      email
       delivery_schedule { "immediate" }
     end
 
     trait :immediate_s3 do
-      delivery_method { "s3" }
+      s3
       delivery_schedule { "immediate" }
-      formats { %w[csv] }
     end
 
     trait :daily_email do
