@@ -19,7 +19,7 @@ class FileUploadFilenameGenerator
     def truncate_for_reference(filename)
       extension = ::File.extname(filename)
 
-      basename_max_length = FILE_MAX_FILENAME_LENGTH - extension.length - ReferenceNumberService::REFERENCE_LENGTH
+      basename_max_length = FILE_MAX_FILENAME_LENGTH - extension.length - (ReferenceNumberService::REFERENCE_LENGTH + 1)
 
       basename = ::File.basename(sanitize(filename), extension).truncate(basename_max_length, omission: "")
 

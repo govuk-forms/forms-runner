@@ -333,7 +333,7 @@ RSpec.describe Question::File, type: :model do
     let(:original_filename) { "\"this\"_<>:/\\?*is_an_incredibly_long_filename_that_will_surely_have_to_be_truncated_somewhere_near_the_end.xlsx" }
 
     it "returns a filename" do
-      truncated_filename = "this_is_an_incredibly_long_filename_that_will_surely_have_to_be_truncated_somewhere_nea.xlsx"
+      truncated_filename = "this_is_an_incredibly_long_filename_that_will_surely_have_to_be_truncated_somewhere_ne.xlsx"
       expect(question.filename_after_reference_truncation).to eq truncated_filename
     end
   end
