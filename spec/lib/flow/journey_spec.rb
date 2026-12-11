@@ -291,10 +291,10 @@ RSpec.describe Flow::Journey do
             answers: {
               form_id.to_s =>
                 {
-                  first_step_id => { uploaded_file_key: "key1", original_filename: "this_is_an_incredibly_long_filename_that_will_surely_have_to_be_truncated_somewhere_near_the_end_version_one", filename_suffix: "" },
+                  first_step_id => { uploaded_file_key: "key1", original_filename: "this_is_an_only_slightly_too_long_filename_that_will_be_truncated_just_a_hair_for_email.pdf", filename_suffix: "" },
                   second_step_id => { uploaded_file_key: "key2", original_filename: "a different filename", filename_suffix: "" },
-                  third_step_id => { uploaded_file_key: "key3", original_filename: "this_is_an_incredibly_long_filename_that_will_surely_have_to_be_truncated_somewhere_near_the_end_version_two", filename_suffix: "" },
-                  fourth_step_id => { uploaded_file_key: "key4", original_filename: "this_is_an_incredibly_long_filename_that_will_surely_have_to_be_truncated_somewhere_near_the_end_version_three", filename_suffix: "" },
+                  third_step_id => { uploaded_file_key: "key3", original_filename: "this_is_an_only_slightly_too_long_filename_that_will_be_truncated_just_a_hair_for_email_v2.pdf", filename_suffix: "" },
+                  fourth_step_id => { uploaded_file_key: "key4", original_filename: "this_is_an_only_slightly_too_long_filename_that_will_be_truncated_just_a_hair_for_email_v3.pdf", filename_suffix: "" },
                 },
             },
           }

@@ -90,23 +90,46 @@ RSpec.describe FileUploadFilenameGenerator do
     end
   end
 
-  describe "filename_after_reference_truncation" do
+  describe "#truncate_for_reference" do
     let(:truncate_for_reference) { service.truncate_for_reference(original_filename) }
 
-    context "when the filename and extension are less than or equal to 100 characters" do
-      let(:original_filename) { "this_is_fairly_long_filename_that_is_luckily_just_short_enough_to_avoid_being_truncated.xlsx" }
+    context "when the filename and extension are less than or equal to the character limit" do
+      let(:original_filename) { "this_is_fairly_long_filename_that_is_luckily_just_short_enough_to_avoid_being_truncated.pdf" }
 
       it "returns the original_filename" do
         expect(truncate_for_reference).to eq original_filename
       end
     end
 
-    context "when the filename and extension are over 100 characters" do
+    context "when the filename and extension are over the character limit" do
       let(:original_filename) { "this_is_an_incredibly_long_filename_that_will_surely_have_to_be_truncated_somewhere_near_the_end.xlsx" }
 
-      it "returns the original_filename" do
-        truncated_filename = "this_is_an_incredibly_long_filename_that_will_surely_have_to_be_truncated_somewhere_nea.xlsx"
+      it "returns a truncated filename" do
+        truncated_filename = "this_is_an_incredibly_long_filename_that_will_surely_have_to_be_truncated_somewhere_ne.xlsx"
         expect(truncate_for_reference).to eq truncated_filename
+      end
+    end
+
+    context "when the filename would be truncated by #to_email_attachment" do
+      let(:original_filename) { "this_is_a_fairly_long_filename_that_is_luckily_just_long_enough_to_be_truncated_by_email.pdf" }
+
+      it "returns a truncated filename" do
+        # find how #to_email_attachment would truncate the file basename
+        extname = ::File.extname(original_filename)
+        basename = original_filename.delete_suffix(extname)
+
+        submission_reference = ReferenceNumberService.generate
+        to_email_attachment = service.to_email_attachment(original_filename, submission_reference:)
+        truncated_for_email_attachment =
+          basename.length.downto(0) do |i|
+            break to_email_attachment[..i] if to_email_attachment.start_with?(basename[..i])
+          end
+
+        # sanity checking the above did truncate the original filename
+        expect("#{truncated_for_email_attachment}.pdf").not_to eq original_filename
+
+        truncated_for_reference = truncate_for_reference.delete_suffix(".pdf")
+        expect(truncated_for_reference).to eq truncated_for_email_attachment
       end
     end
 
@@ -114,7 +137,7 @@ RSpec.describe FileUploadFilenameGenerator do
       let(:original_filename) { "\"this\"_<>:/\\?*is_an_incredibly_long_filename_that_will_surely_have_to_be_truncated_somewhere_near_the_end.xlsx" }
 
       it "returns a filename with illegal characters removed" do
-        truncated_filename = "this_is_an_incredibly_long_filename_that_will_surely_have_to_be_truncated_somewhere_nea.xlsx"
+        truncated_filename = "this_is_an_incredibly_long_filename_that_will_surely_have_to_be_truncated_somewhere_ne.xlsx"
         expect(truncate_for_reference).to eq truncated_filename
       end
     end
