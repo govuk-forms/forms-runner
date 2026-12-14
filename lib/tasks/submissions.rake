@@ -205,7 +205,7 @@ namespace :submissions do
     end
   end
 
-  # Retry a single immediate delivery, whether it's an email or an upload to S3
+  # Retry a single immediate delivery, whether it's an email, an upload to S3 or a webhook request
   #
   # The delivery is sent again whatever its current status, so check whether it has already been received first. The
   # delivery ID is shown by submissions:inspect_submission_deliveries, it isn't the same as the delivery reference.
@@ -283,6 +283,10 @@ namespace :submissions do
                          s3_bucket_name: delivery_configuration.s3_bucket_name,
                          s3_bucket_aws_account_id: delivery_configuration.s3_bucket_aws_account_id,
                          s3_bucket_region: delivery_configuration.s3_bucket_region,
+                       }
+                     when :webhook
+                       {
+                         webhook_url: delivery_configuration.webhook_url,
                        }
                      else
                        raise "Don't know how to handle delivery method: #{delivery_configuration.delivery_method}"
@@ -541,14 +545,20 @@ namespace :submissions do
 end
 
 def immediate_delivery_job_class(delivery)
-  delivery.s3? ? SendS3SubmissionJob : SendSubmissionJob
+  if delivery.s3?
+    SendS3SubmissionJob
+  elsif delivery.webhook?
+    SendWebhookSubmissionJob
+  else
+    SendSubmissionJob
+  end
 end
 
 def print_delivery_details(delivery, indent: "")
   puts "#{indent}Delivery #{delivery.id} (#{delivery.delivery_method}, #{delivery.delivery_schedule})"
   puts "#{indent}  status: #{delivery.status}"
   puts "#{indent}  delivery_reference: #{delivery.delivery_reference.presence || '(none, the email has not yet been sent by SES)'}"
-  %i[submission_email s3_bucket_aws_account_id s3_bucket_name s3_bucket_region batch_begin_at created_at last_attempt_at delivered_at failed_at failure_reason].each do |attribute|
+  %i[submission_email s3_bucket_aws_account_id s3_bucket_name s3_bucket_region webhook_url batch_begin_at created_at last_attempt_at delivered_at failed_at failure_reason].each do |attribute|
     value = delivery.public_send(attribute)
     puts "#{indent}  #{attribute}: #{value}" if value.present?
   end

@@ -87,6 +87,14 @@ RSpec.describe "submissions.rake", type: :task do
           STDOUT
       end
     end
+
+    context "when the delivery method is webhook" do
+      let!(:delivery) { create :delivery, delivery_method: "webhook", webhook_url: "https://example.com/webhook", submissions: [submission] }
+
+      it "displays the webhook URL" do
+        expect { task.invoke("test_ref") }.to output(a_string_including("webhook_url: #{delivery.webhook_url}")).to_stdout
+      end
+    end
   end
 
   describe "submissions:list_undelivered_deliveries" do
@@ -319,6 +327,16 @@ RSpec.describe "submissions.rake", type: :task do
       end
     end
 
+    context "when the delivery is an immediate webhook delivery" do
+      let!(:delivery) { create :delivery, :failed, delivery_method: "webhook", submissions: [submission] }
+
+      it "only enqueues a job to send the submission to the webhook for the given delivery" do
+        expect {
+          task.invoke(delivery.id.to_s, dry_run)
+        }.to have_enqueued_job.exactly(:once).and have_enqueued_job(SendWebhookSubmissionJob).with(delivery)
+      end
+    end
+
     context "when the delivery is a batch delivery" do
       let!(:delivery) { create :delivery, :daily_scheduled_delivery, :failed, submissions: [submission] }
 
@@ -392,11 +410,13 @@ RSpec.describe "submissions.rake", type: :task do
 
     let(:email_delivery_configuration) { build(:delivery_configuration, :immediate_email, formats: %w[csv json]) }
     let(:s3_delivery_configuration) { build(:delivery_configuration, :immediate_s3, formats: %w[csv json], s3_bucket_region: "eu-west-1") }
+    let(:webhook_delivery_configuration) { build(:delivery_configuration, delivery_method: "webhook", delivery_schedule: "immediate", formats: %w[json], webhook_url: "https://example.com/new-webhook") }
     let(:draft_delivery_configuration) { build(:delivery_configuration, :immediate_email, formats: %w[json], submission_email: "newsubmissions@example.gov.uk") }
     let(:current_delivery_configurations) do
       [
         email_delivery_configuration,
         s3_delivery_configuration,
+        webhook_delivery_configuration,
         build(:delivery_configuration, :daily_email),
       ]
     end
@@ -481,6 +501,27 @@ RSpec.describe "submissions.rake", type: :task do
          .and change(delivery, :s3_bucket_name).to(s3_delivery_configuration.s3_bucket_name)
          .and change(delivery, :s3_bucket_region).to(s3_delivery_configuration.s3_bucket_region)
          .and not_change(delivery, :delivery_method).from("s3")
+      end
+    end
+
+    context "when the delivery is an immediate webhook delivery" do
+      let!(:delivery) { create :delivery, :failed, delivery_method: "webhook", formats: %w[csv], webhook_url: "https://example.com/old-webhook", submissions: [submission] }
+
+      it "only enqueues a job to send the submission to the webhook for the given delivery" do
+        expect {
+          task.invoke(delivery_id, dry_run)
+        }.to have_enqueued_job.exactly(:once)
+         .and have_enqueued_job(SendWebhookSubmissionJob)
+         .with(delivery)
+      end
+
+      it "updates the delivery record with the latest delivery configuration" do
+        expect {
+          task.invoke(delivery_id, dry_run)
+          delivery.reload
+        }.to change(delivery, :formats).to(webhook_delivery_configuration.formats)
+         .and change(delivery, :webhook_url).to(webhook_delivery_configuration.webhook_url)
+         .and not_change(delivery, :delivery_method).from("webhook")
       end
     end
 
