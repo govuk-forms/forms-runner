@@ -589,7 +589,8 @@ end
 def undelivered_delivery_summary_reason(delivery)
   return "bounced" if delivery.failed? && delivery.failure_reason == "bounced"
   return "failed (#{delivery.failure_reason})" if delivery.failed?
-  return "sent, but not confirmed as delivered" if delivery.delivery_reference.present?
+  # Webhook deliveries are given their delivery reference before they're sent
+  return "sent, but not confirmed as delivered" if delivery.delivery_reference.present? && !delivery.webhook?
 
   "not sent"
 end

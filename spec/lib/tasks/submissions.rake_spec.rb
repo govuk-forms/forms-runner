@@ -138,6 +138,12 @@ RSpec.describe "submissions.rake", type: :task do
       end
     end
 
+    it "reports pending webhook deliveries as not sent, even though they have a delivery reference" do
+      create_delivery(:pending, delivery_method: "webhook")
+
+      expect { task.invoke("form", "webhook") }.to output(a_string_including("By reason:\n  not sent: 1\n")).to_stdout
+    end
+
     it "aborts with a usage message when min_age_minutes is invalid" do
       expect { task.invoke("form", "email", "10", "-1") }.to raise_error(SystemExit)
         .and output("usage: rake submissions:list_undelivered_deliveries[<mode>,<delivery_method>,<limit>,<min_age_minutes>]\n").to_stderr

@@ -75,7 +75,8 @@ class Submission < ApplicationRecord
 
   def self.sent?(reference)
     submission = Submission.find_by(reference: reference)
-    submission&.deliveries&.immediate&.all? { |d| d.delivery_reference.present? }
+    # Webhook deliveries are given their delivery reference before they're sent
+    submission&.deliveries&.immediate&.all? { |d| d.webhook? ? d.delivered? : d.delivery_reference.present? }
   end
 
   def mode_object
