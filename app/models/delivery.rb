@@ -21,6 +21,7 @@ class Delivery < ApplicationRecord
   enum :delivery_method, {
     email: "email",
     s3: "s3",
+    webhook: "webhook",
   }
 
   def status
