@@ -5,7 +5,7 @@ RSpec.describe Api::V2::FormDocumentRepository do
 
   let(:form_id) { "1" }
   let(:api_v2_response_data) { JSON.load_file("spec/fixtures/all_question_types_form.json") }
-  let(:api_v2_welsh_response_data) { api_v2_response_data.merge(name: "Welsh form", language: "cy") }
+  let(:api_v2_welsh_response_data) { api_v2_response_data.merge("name" => "Welsh form", "language" => "cy") }
 
   describe ".find" do
     let(:form_id) { "1" }
@@ -100,12 +100,12 @@ RSpec.describe Api::V2::FormDocumentRepository do
   describe ".find_with_mode" do
     before do
       ActiveResource::HttpMock.respond_to do |mock|
-        mock.get "/api/v2/forms/1/draft", req_headers, api_v2_response_data.merge(name: "Draft form").to_json, 200
-        mock.get "/api/v2/forms/1/live", req_headers, api_v2_response_data.merge(name: "Live form").to_json, 200
-        mock.get "/api/v2/forms/1/archived", req_headers, api_v2_response_data.merge(name: "Archived form").to_json, 200
+        mock.get "/api/v2/forms/1/draft", req_headers, api_v2_response_data.merge("name" => "Draft form").to_json, 200
+        mock.get "/api/v2/forms/1/live", req_headers, api_v2_response_data.merge("name" => "Live form").to_json, 200
+        mock.get "/api/v2/forms/1/archived", req_headers, api_v2_response_data.merge("name" => "Archived form").to_json, 200
         mock.get "/api/v2/forms/2/live", req_headers, nil, 404
         mock.get "/api/v2/forms/2/archived", req_headers, api_v2_response_data.to_json, 200
-        mock.get "/api/v2/forms/Alpha123/draft", req_headers, api_v2_response_data.merge("form_id": "Alpha123").to_json, 200
+        mock.get "/api/v2/forms/Alpha123/draft", req_headers, api_v2_response_data.merge("form_id" => "Alpha123").to_json, 200
         mock.get "/api/v2/forms/99/draft", req_headers, nil, 404
       end
     end
