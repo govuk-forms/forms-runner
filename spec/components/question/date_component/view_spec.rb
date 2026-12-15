@@ -30,9 +30,9 @@ RSpec.describe Question::DateComponent::View, type: :component do
     end
 
     it "renders 3 text fields (day, month, year)" do
-      expect(page).to have_css("input[type='text'][name='form[date(3i)]']")
-      expect(page).to have_css("input[type='text'][name='form[date(2i)]']")
-      expect(page).to have_css("input[type='text'][name='form[date(1i)]']")
+      expect(page).to have_field("form[date(3i)]", type: "text")
+      expect(page).to have_field("form[date(2i)]", type: "text")
+      expect(page).to have_field("form[date(1i)]", type: "text")
     end
 
     it "does not contain autocomplete attributes" do
@@ -94,9 +94,9 @@ RSpec.describe Question::DateComponent::View, type: :component do
     end
 
     it "renders 3 text fields (day, month, year)" do
-      expect(page).to have_css("input[type='text'][name='form[date(3i)]']")
-      expect(page).to have_css("input[type='text'][name='form[date(2i)]']")
-      expect(page).to have_css("input[type='text'][name='form[date(1i)]']")
+      expect(page).to have_field("form[date(3i)]", type: "text")
+      expect(page).to have_field("form[date(2i)]", type: "text")
+      expect(page).to have_field("form[date(1i)]", type: "text")
     end
 
     it "does contain autocomplete attributes" do
@@ -158,9 +158,9 @@ RSpec.describe Question::DateComponent::View, type: :component do
     end
 
     it "renders 3 text fields (day, month, year)" do
-      expect(page).to have_css("input[type='text'][name='form[date(3i)]']")
-      expect(page).to have_css("input[type='text'][name='form[date(2i)]']")
-      expect(page).to have_css("input[type='text'][name='form[date(1i)]']")
+      expect(page).to have_field("form[date(3i)]", type: "text")
+      expect(page).to have_field("form[date(2i)]", type: "text")
+      expect(page).to have_field("form[date(1i)]", type: "text")
     end
 
     it "does not contain autocomplete attributes" do

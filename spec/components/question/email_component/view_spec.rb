@@ -28,7 +28,7 @@ RSpec.describe Question::EmailComponent::View, type: :component do
     end
 
     it "renders an email input field" do
-      expect(page).to have_css("input[type='email'][name='form[email]']")
+      expect(page).to have_field("form[email]", type: "email")
     end
 
     it "renders the text input field with autocomplete attribute" do

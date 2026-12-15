@@ -17,7 +17,7 @@ RSpec.describe Question::SelectionComponent::View, type: :component do
   shared_examples "None of the above question field" do
     context "when a 'None of the above' question is not defined" do
       it "does not render a conditional text field for the 'None of the above' option" do
-        expect(page).to have_no_css("input[type='text'][name='form[none_of_the_above_answer]']")
+        expect(page).to have_no_field("form[none_of_the_above_answer]", type: "text")
       end
     end
 
@@ -31,7 +31,7 @@ RSpec.describe Question::SelectionComponent::View, type: :component do
       end
 
       it "renders a conditional text field for the 'None of the above' option" do
-        expect(page).to have_css("input[type='text'][name='form[none_of_the_above_answer]']")
+        expect(page).to have_field("form[none_of_the_above_answer]", type: "text")
       end
 
       context "when the 'None of the above' question is optional" do

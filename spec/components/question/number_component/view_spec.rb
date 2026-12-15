@@ -28,7 +28,7 @@ RSpec.describe Question::NumberComponent::View, type: :component do
     end
 
     it "renders a text input field" do
-      expect(page).to have_css("input[type='text'][name='form[number]']")
+      expect(page).to have_field("form[number]", type: "text")
     end
 
     context "when the user has provided an answer" do

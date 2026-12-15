@@ -28,7 +28,7 @@ RSpec.describe Question::PhoneNumberComponent::View, type: :component do
     end
 
     it "renders a telephone input field" do
-      expect(page).to have_css("input[type='tel'][name='form[phone_number]']")
+      expect(page).to have_field("form[phone_number]", type: "tel")
     end
 
     it "renders at 20-character width (https://design-system.service.gov.uk/components/text-input/#fixed-width-inputs)" do
