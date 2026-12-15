@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_143645) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_122446) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -31,6 +31,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_143645) do
     t.string "s3_bucket_aws_account_id"
     t.string "s3_bucket_name"
     t.string "s3_bucket_region"
+    t.string "webhook_url"
     t.index ["delivery_reference"], name: "index_deliveries_on_delivery_reference"
   end
 

@@ -361,6 +361,29 @@ RSpec.describe FormSubmissionService, :capture_logging do
     end
 
     describe "submitting the form to the processing team" do
+      context "when the submission type is webhook" do
+        let(:delivery_configurations) do
+          [build(:delivery_configuration, delivery_method: "webhook", delivery_schedule: "immediate", formats: %w[json], webhook_url: "https://example.com/webhook")]
+        end
+
+        it "enqueues a job to send the submission to the webhook" do
+          assert_enqueued_with(job: SendWebhookSubmissionJob) do
+            service.submit
+          end
+        end
+
+        it "saves the webhook URL on the delivery" do
+          service.submit
+
+          expect(Submission.last.deliveries.sole).to have_attributes(
+            delivery_method: "webhook",
+            delivery_schedule: "immediate",
+            formats: %w[json],
+            webhook_url: "https://example.com/webhook",
+          )
+        end
+      end
+
       context "when the submission type is s3" do
         let(:delivery_configurations) { [build(:delivery_configuration, :immediate_s3, formats: %w[csv])] }
 

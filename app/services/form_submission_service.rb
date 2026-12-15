@@ -113,10 +113,20 @@ private
       delivery_schedule: :immediate,
       delivery_method: delivery_configuration.delivery_method,
       formats: delivery_configuration.formats,
+      **delivery_method_attributes(delivery_configuration),
     )
 
     job_class = resolve_submission_job_class(delivery_configuration)
     enqueue_deliver_submission_job(job_class, submission, delivery)
+  end
+
+  def delivery_method_attributes(delivery_configuration)
+    case delivery_configuration.delivery_method
+    when "webhook"
+      { webhook_url: delivery_configuration.webhook_url }
+    else
+      {}
+    end
   end
 
   def resolve_submission_job_class(delivery_configuration)
@@ -125,6 +135,8 @@ private
       SendS3SubmissionJob
     when "email"
       SendSubmissionJob
+    when "webhook"
+      SendWebhookSubmissionJob
     else
       raise "unrecognized delivery method #{delivery_configuration.delivery_method.inspect}"
     end
