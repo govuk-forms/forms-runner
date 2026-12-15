@@ -73,6 +73,8 @@ class Submission < ApplicationRecord
     :delivered
   end
 
+  # @deprecated
+  # TODO: update e2e tests so we don't need the API that uses this method - https://trello.com/c/9JqCJUCZ
   def self.sent?(reference)
     submission = Submission.find_by(reference: reference)
     # Webhook deliveries are given their delivery reference before they're sent
