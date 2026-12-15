@@ -32,16 +32,16 @@ RSpec.describe CookieConsentFormComponent::View, type: :component do
     it "does not show the non-JS message" do
       render_inline(described_class.new)
 
-      expect(page).not_to have_text("We cannot change your cookie settings at the moment because JavaScript is not running in your browser.")
+      expect(page).to have_no_text("We cannot change your cookie settings at the moment because JavaScript is not running in your browser.")
     end
 
     it "does not contain the hidden form for setting the analytics cookie preference" do
       render_inline(described_class.new)
 
-      expect(page).not_to have_css("legend", text: "Do you want to accept analytics cookies?", visible: :hidden)
-      expect(page).not_to have_field("Yes", type: :radio, visible: :hidden)
-      expect(page).not_to have_field("No", type: :radio, visible: :hidden)
-      expect(page).not_to have_button("Save cookie settings", visible: :hidden)
+      expect(page).to have_no_css("legend", text: "Do you want to accept analytics cookies?", visible: :hidden)
+      expect(page).to have_no_field("Yes", type: :radio, visible: :hidden)
+      expect(page).to have_no_field("No", type: :radio, visible: :hidden)
+      expect(page).to have_no_button("Save cookie settings", visible: :hidden)
     end
   end
 end

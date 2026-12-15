@@ -36,18 +36,18 @@ RSpec.describe Question::DateComponent::View, type: :component do
     end
 
     it "does not contain autocomplete attributes" do
-      expect(page).not_to have_css("input[type='text'][autocomplete='bday-day']")
-      expect(page).not_to have_css("input[type='text'][autocomplete='bday-month']")
-      expect(page).not_to have_css("input[type='text'][autocomplete='bday-year']")
+      expect(page).to have_no_css("input[type='text'][autocomplete='bday-day']")
+      expect(page).to have_no_css("input[type='text'][autocomplete='bday-month']")
+      expect(page).to have_no_css("input[type='text'][autocomplete='bday-year']")
     end
 
     context "when the user has provided an answer" do
       let(:question_attributes) { { date_day: 31, date_month: 1, date_year: 2023 } }
 
       it "sets the 3 text fields (day,month, year) value" do
-        expect(page.find("input[type='text'][name='form[date(3i)]']").value).to eq "31"
-        expect(page.find("input[type='text'][name='form[date(2i)]']").value).to eq "1"
-        expect(page.find("input[type='text'][name='form[date(1i)]']").value).to eq "2023"
+        expect(page.find_field(type: "text", name: "form[date(3i)]").value).to eq "31"
+        expect(page.find_field(type: "text", name: "form[date(2i)]").value).to eq "1"
+        expect(page.find_field(type: "text", name: "form[date(1i)]").value).to eq "2023"
       end
     end
 
@@ -109,9 +109,9 @@ RSpec.describe Question::DateComponent::View, type: :component do
       let(:question_attributes) { { date_day: 31, date_month: 1, date_year: 2023 } }
 
       it "sets the 3 text fields (day,month, year) value" do
-        expect(page.find("input[type='text'][name='form[date(3i)]']").value).to eq "31"
-        expect(page.find("input[type='text'][name='form[date(2i)]']").value).to eq "1"
-        expect(page.find("input[type='text'][name='form[date(1i)]']").value).to eq "2023"
+        expect(page.find_field(type: "text", name: "form[date(3i)]").value).to eq "31"
+        expect(page.find_field(type: "text", name: "form[date(2i)]").value).to eq "1"
+        expect(page.find_field(type: "text", name: "form[date(1i)]").value).to eq "2023"
       end
     end
 
@@ -164,9 +164,9 @@ RSpec.describe Question::DateComponent::View, type: :component do
     end
 
     it "does not contain autocomplete attributes" do
-      expect(page).not_to have_css("input[type='text'][autocomplete='bday-day']")
-      expect(page).not_to have_css("input[type='text'][autocomplete='bday-month']")
-      expect(page).not_to have_css("input[type='text'][autocomplete='bday-year']")
+      expect(page).to have_no_css("input[type='text'][autocomplete='bday-day']")
+      expect(page).to have_no_css("input[type='text'][autocomplete='bday-month']")
+      expect(page).to have_no_css("input[type='text'][autocomplete='bday-year']")
     end
 
     context "when question has guidance" do

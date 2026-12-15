@@ -27,7 +27,7 @@ describe "forms/review_file/show.html.erb" do
   end
 
   it "does not display the save and exit button" do
-    expect(rendered).not_to have_button(I18n.t("save_progress.save_and_exit"))
+    expect(rendered).to have_no_button(I18n.t("save_progress.save_and_exit"))
   end
 
   context "when save and return is enabled on the form" do
@@ -59,7 +59,7 @@ describe "forms/review_file/show.html.erb" do
   end
 
   it "displays the review file component with the uploaded file name" do
-    expect(rendered).to have_content(question.original_filename)
+    expect(rendered).to have_text(question.original_filename)
   end
 
   it "has a continue button" do

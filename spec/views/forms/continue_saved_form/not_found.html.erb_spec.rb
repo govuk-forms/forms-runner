@@ -54,7 +54,7 @@ describe "forms/continue_saved_form/not_found.html.erb" do
   end
 
   it "does not show an error summary" do
-    expect(rendered).not_to have_css(".govuk-error-summary")
+    expect(rendered).to have_no_css(".govuk-error-summary")
   end
 
   context "when the input has errors" do

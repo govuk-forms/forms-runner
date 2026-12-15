@@ -52,6 +52,6 @@ describe "forms/save_progress/signed_in.html.erb" do
   end
 
   it "does not have a button that posts to GOV.UK One Login" do
-    expect(rendered).not_to have_css("form[action='/auth/govuk_one_login']")
+    expect(rendered).to have_no_css("form[action='/auth/govuk_one_login']")
   end
 end

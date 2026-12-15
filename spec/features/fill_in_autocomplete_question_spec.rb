@@ -135,7 +135,7 @@ feature "Fill in and submit a form with an autocomplete question", type: :featur
     expect(page.find("h1")).to have_text "Check your answers before submitting your form"
     expect(page).to have_text question_text
     expect(page).to have_text I18n.t("page.none_of_the_above")
-    expect(page).not_to have_text I18n.t("activemodel.errors.models.question/selection.attributes.selection.inclusion")
+    expect(page).to have_no_text I18n.t("activemodel.errors.models.question/selection.attributes.selection.inclusion")
     expect_page_to_have_no_axe_errors(page)
   end
 end

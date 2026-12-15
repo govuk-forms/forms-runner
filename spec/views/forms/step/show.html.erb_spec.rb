@@ -23,11 +23,11 @@ describe "forms/check_your_answers/show.html.erb" do
   end
 
   it "does not display the file upload help text" do
-    expect(rendered).not_to have_text(I18n.t("question/file.file_requirements.summary"))
+    expect(rendered).to have_no_text(I18n.t("question/file.file_requirements.summary"))
   end
 
   it "does not display the save and exit button" do
-    expect(rendered).not_to have_button(I18n.t("save_progress.save_and_exit"))
+    expect(rendered).to have_no_button(I18n.t("save_progress.save_and_exit"))
   end
 
   context "when save and return is enabled on the form" do

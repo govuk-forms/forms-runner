@@ -30,7 +30,7 @@ describe "forms/add_another_answer/show.html.erb" do
   end
 
   it "does not display the save and exit button" do
-    expect(rendered).not_to have_button(I18n.t("save_progress.save_and_exit"))
+    expect(rendered).to have_no_button(I18n.t("save_progress.save_and_exit"))
   end
 
   context "when save and return is enabled on the form" do
@@ -66,12 +66,12 @@ describe "forms/add_another_answer/show.html.erb" do
   end
 
   it "has the correct heading" do
-    expect(rendered).to have_content("You have added one answer")
+    expect(rendered).to have_text("You have added one answer")
   end
 
   it "displays rows" do
-    expect(rendered).to have_content("Row 1")
-    expect(rendered).to have_content("Value 1")
+    expect(rendered).to have_text("Row 1")
+    expect(rendered).to have_text("Value 1")
   end
 
   context "when there are errors" do
@@ -89,7 +89,7 @@ describe "forms/add_another_answer/show.html.erb" do
     let(:max_answers) { true }
 
     it "renders the max answers text" do
-      expect(rendered).to have_content("You cannot add another answer to this question as you’ve entered the maximum of 50")
+      expect(rendered).to have_text("You cannot add another answer to this question as you’ve entered the maximum of 50")
     end
   end
 end

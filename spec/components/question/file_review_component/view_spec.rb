@@ -28,12 +28,12 @@ RSpec.describe Question::FileReviewComponent::View, type: :component do
 
   context "when the question has no hint text" do
     it "does not output the hint text" do
-      expect(page).not_to have_css(".govuk-hint")
+      expect(page).to have_no_css(".govuk-hint")
     end
   end
 
   it "renders the original file name" do
-    expect(page).to have_content(question.original_filename)
+    expect(page).to have_text(question.original_filename)
   end
 
   it "has a link to the file removal confirmation page" do
@@ -63,6 +63,6 @@ RSpec.describe Question::FileReviewComponent::View, type: :component do
   end
 
   it "has text to explain the file can be removed" do
-    expect(page).to have_content(I18n.t("forms.review_file.show.remove_file_guidance"))
+    expect(page).to have_text(I18n.t("forms.review_file.show.remove_file_guidance"))
   end
 end

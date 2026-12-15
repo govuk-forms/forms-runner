@@ -10,11 +10,11 @@ feature "Google analytics", type: :feature do
     let(:analytics_enabled) { false }
 
     it "does not load in Google Analytics" do
-      expect(page).not_to have_selector('script[src*="googletagmanager"]', visible: :hidden)
+      expect(page).to have_no_css('script[src*="googletagmanager"]', visible: :hidden)
     end
 
     it "does not display the cookie banner" do
-      expect(page).not_to have_css(".govuk-cookie-banner", visible: :visible)
+      expect(page).to have_no_css(".govuk-cookie-banner", visible: :visible)
     end
   end
 
@@ -23,7 +23,7 @@ feature "Google analytics", type: :feature do
 
     context "when the user has not set a cookie consent status" do
       it "does not load in Google Analytics" do
-        expect(page).not_to have_selector('script[src*="googletagmanager"]', visible: :hidden)
+        expect(page).to have_no_css('script[src*="googletagmanager"]', visible: :hidden)
       end
 
       it "displays the cookie banner" do
@@ -37,11 +37,11 @@ feature "Google analytics", type: :feature do
       end
 
       it "does not load in Google Analytics" do
-        expect(page).not_to have_selector('script[src*="googletagmanager"]', visible: :hidden)
+        expect(page).to have_no_css('script[src*="googletagmanager"]', visible: :hidden)
       end
 
       it "does not display the cookie banner" do
-        expect(page).not_to have_css(".govuk-cookie-banner", visible: :visible)
+        expect(page).to have_no_css(".govuk-cookie-banner", visible: :visible)
       end
     end
 
@@ -51,11 +51,11 @@ feature "Google analytics", type: :feature do
       end
 
       it "loads in Google Analytics" do
-        expect(page).to have_selector('script[src*="googletagmanager"]', visible: :hidden)
+        expect(page).to have_css('script[src*="googletagmanager"]', visible: :hidden)
       end
 
       it "does not display the cookie banner" do
-        expect(page).not_to have_css(".govuk-cookie-banner", visible: :visible)
+        expect(page).to have_no_css(".govuk-cookie-banner", visible: :visible)
       end
     end
   end

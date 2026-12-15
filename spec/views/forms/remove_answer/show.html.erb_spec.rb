@@ -55,7 +55,7 @@ describe "forms/remove_answer/show.html.erb" do
 
     it "shows the phone number heading" do
       render
-      expect(rendered).to have_content("Remove phone number")
+      expect(rendered).to have_text("Remove phone number")
     end
   end
 
@@ -64,7 +64,7 @@ describe "forms/remove_answer/show.html.erb" do
 
     it "shows the National Insurance number heading" do
       render
-      expect(rendered).to have_content("Remove National Insurance number")
+      expect(rendered).to have_text("Remove National Insurance number")
     end
   end
 
@@ -73,7 +73,7 @@ describe "forms/remove_answer/show.html.erb" do
 
     it "shows the address heading" do
       render
-      expect(rendered).to have_content("Remove an address")
+      expect(rendered).to have_text("Remove an address")
     end
   end
 
@@ -83,7 +83,7 @@ describe "forms/remove_answer/show.html.erb" do
 
     it "shows the long answer heading" do
       render
-      expect(rendered).to have_content("Remove an answer")
+      expect(rendered).to have_text("Remove an answer")
     end
   end
 
@@ -92,14 +92,14 @@ describe "forms/remove_answer/show.html.erb" do
 
     it "shows the long answer heading" do
       render
-      expect(rendered).to have_content("Remove an answer")
+      expect(rendered).to have_text("Remove an answer")
     end
   end
 
   context "when the question has a short answer" do
     it "shows the short answer heading" do
       render
-      expect(rendered).to have_content("Are you sure you want to remove")
+      expect(rendered).to have_text("Are you sure you want to remove")
     end
   end
 end

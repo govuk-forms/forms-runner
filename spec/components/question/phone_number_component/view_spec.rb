@@ -43,7 +43,7 @@ RSpec.describe Question::PhoneNumberComponent::View, type: :component do
       let(:phone_number) { 8 }
 
       it "sets the field value" do
-        expect(page.find("input[type='tel'][name='form[phone_number]']").value).to eq phone_number.to_s
+        expect(page.find_field(type: "tel", name: "form[phone_number]").value).to eq phone_number.to_s
       end
     end
 

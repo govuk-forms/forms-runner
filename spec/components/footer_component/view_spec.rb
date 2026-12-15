@@ -72,15 +72,15 @@ RSpec.describe FooterComponent::View, type: :component do
 
       it "shows the copyright holder's copyright notice without a link" do
         expect(page).to have_text("© Weatherfield Borough Council")
-        expect(page).not_to have_link("© Weatherfield Borough Council")
+        expect(page).to have_no_link("© Weatherfield Borough Council")
       end
 
       it "does not show Crown copyright" do
-        expect(page).not_to have_text(I18n.t("footer.copyright"))
+        expect(page).to have_no_text(I18n.t("footer.copyright"))
       end
 
       it "does not show the licence" do
-        expect(page).not_to have_link(I18n.t("footer.licence_link_text"))
+        expect(page).to have_no_link(I18n.t("footer.licence_link_text"))
       end
 
       context "when the brand has no copyright holder" do
@@ -91,7 +91,7 @@ RSpec.describe FooterComponent::View, type: :component do
         end
 
         it "does not show a copyright notice" do
-          expect(page).not_to have_text("©")
+          expect(page).to have_no_text("©")
         end
       end
 
@@ -113,7 +113,7 @@ RSpec.describe FooterComponent::View, type: :component do
         end
 
         it "does not show Crown copyright" do
-          expect(page).not_to have_text(I18n.t("footer.copyright"))
+          expect(page).to have_no_text(I18n.t("footer.copyright"))
         end
 
         context "when the locale is cy" do
@@ -135,7 +135,7 @@ RSpec.describe FooterComponent::View, type: :component do
     let(:form) { nil }
 
     it "does not include the privacy link" do
-      expect(page).not_to have_link("Privacy")
+      expect(page).to have_no_link("Privacy")
     end
   end
 end

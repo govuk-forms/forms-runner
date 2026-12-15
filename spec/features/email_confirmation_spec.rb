@@ -21,7 +21,7 @@ feature "Email confirmation", type: :feature do
     choose "No", visible: false
     click_button "Submit"
     expect(page.find("h1")).to have_text I18n.t("form.submitted.title")
-    expect(page).not_to have_text I18n.t("form.submitted.email_sent")
+    expect(page).to have_no_text I18n.t("form.submitted.email_sent")
   end
 
   scenario "opting in to email submission returns the confirmation page with confirmation email text" do

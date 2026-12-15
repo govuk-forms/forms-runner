@@ -31,7 +31,7 @@ describe "forms/check_your_answers/show.html.erb" do
   end
 
   it "does not display the save and exit button" do
-    expect(rendered).not_to have_link(I18n.t("save_progress.save_and_exit"))
+    expect(rendered).to have_no_link(I18n.t("save_progress.save_and_exit"))
   end
 
   context "when save and return is enabled on the form" do
@@ -50,7 +50,7 @@ describe "forms/check_your_answers/show.html.erb" do
     let(:declaration_text) { nil }
 
     it "does not display the declaration heading" do
-      expect(rendered).not_to have_css("h2", text: "Declaration")
+      expect(rendered).to have_no_css("h2", text: "Declaration")
     end
   end
 
@@ -79,7 +79,7 @@ describe "forms/check_your_answers/show.html.erb" do
     end
 
     it "does not display declaration text" do
-      expect(rendered).not_to have_css("p", text: form.declaration_text)
+      expect(rendered).to have_no_css("p", text: form.declaration_text)
     end
   end
 
@@ -88,11 +88,11 @@ describe "forms/check_your_answers/show.html.erb" do
     let(:declaration_markdown) { nil }
 
     it "does not display the declaration heading" do
-      expect(rendered).not_to have_css("h2", text: "Declaration")
+      expect(rendered).to have_no_css("h2", text: "Declaration")
     end
 
     it "does not display declaration text" do
-      expect(rendered).not_to have_css("p", text: form.declaration_text)
+      expect(rendered).to have_no_css("p", text: form.declaration_text)
     end
   end
 
@@ -101,17 +101,17 @@ describe "forms/check_your_answers/show.html.erb" do
   end
 
   it "displays the summary list two-thirds width" do
-    expect(rendered).not_to have_css(".govuk-grid-column-full .govuk-summary-list")
+    expect(rendered).to have_no_css(".govuk-grid-column-full .govuk-summary-list")
     expect(rendered).to have_css(".govuk-grid-column-two-thirds-from-desktop .govuk-summary-list")
   end
 
   it "displays the title at two-thirds width" do
-    expect(rendered).not_to have_css(".govuk-grid-column-full h1")
+    expect(rendered).to have_no_css(".govuk-grid-column-full h1")
     expect(rendered).to have_css(".govuk-grid-column-two-thirds-from-desktop h1")
   end
 
   it "displays the email confirmation form at two-thirds width" do
-    expect(rendered).not_to have_css(".govuk-grid-column-full input[type='radio']")
+    expect(rendered).to have_no_css(".govuk-grid-column-full input[type='radio']")
     expect(rendered).to have_css(".govuk-grid-column-two-thirds-from-desktop input[type='radio']")
   end
 
@@ -143,7 +143,7 @@ describe "forms/check_your_answers/show.html.erb" do
 
     context "when false and copy of answers is not enabled on the form" do
       it "does not show the no copy of answers section" do
-        expect(rendered).not_to have_css("h2", text: I18n.t("form.check_your_answers.no_copy_of_answers"))
+        expect(rendered).to have_no_css("h2", text: I18n.t("form.check_your_answers.no_copy_of_answers"))
       end
     end
 
@@ -156,11 +156,11 @@ describe "forms/check_your_answers/show.html.erb" do
       end
 
       it "does not show the no copy of answers section" do
-        expect(rendered).not_to have_css("h2", text: I18n.t("form.check_your_answers.no_copy_of_answers"))
+        expect(rendered).to have_no_css("h2", text: I18n.t("form.check_your_answers.no_copy_of_answers"))
       end
 
       it "does not show the email confirmation radio buttons" do
-        expect(rendered).not_to have_css("input[type='radio'][value='send_email']")
+        expect(rendered).to have_no_css("input[type='radio'][value='send_email']")
       end
     end
   end
@@ -184,7 +184,7 @@ describe "forms/check_your_answers/show.html.erb" do
     end
 
     it "email field has correct atttributes set" do
-      expect(rendered).to have_selector("input[name='email_confirmation_input[confirmation_email_address]'][autocomplete='email'][spellcheck='false']")
+      expect(rendered).to have_css("input[name='email_confirmation_input[confirmation_email_address]'][autocomplete='email'][spellcheck='false']")
     end
 
     context "when there is an error" do

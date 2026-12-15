@@ -9,7 +9,7 @@ RSpec.describe CustomBrandingComponent::View, type: :component do
     end
 
     it "does not render" do
-      expect(page).not_to have_css("style", visible: :all)
+      expect(page).to have_no_css("style", visible: :all)
     end
   end
 
@@ -24,7 +24,7 @@ RSpec.describe CustomBrandingComponent::View, type: :component do
     end
 
     it "does not render" do
-      expect(page).not_to have_css("style", visible: :all)
+      expect(page).to have_no_css("style", visible: :all)
     end
   end
 

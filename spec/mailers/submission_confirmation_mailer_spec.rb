@@ -229,7 +229,7 @@ RSpec.describe SubmissionConfirmationMailer, type: :mailer do
       end
 
       it "does not show the GOV.UK banner" do
-        expect(mail.html_part.body).not_to have_link(href: "https://www.gov.uk")
+        expect(mail.html_part.body).to have_no_link(href: "https://www.gov.uk")
         expect(mail.html_part.body.to_s).not_to include("govuk-logotype-tudor-crown.png")
       end
 

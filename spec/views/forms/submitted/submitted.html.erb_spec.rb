@@ -56,7 +56,7 @@ describe "forms/submitted/submitted.html.erb" do
 
   context "when the user has opted out of the confirmation email" do
     it "displays the email confirmation message" do
-      expect(rendered).not_to have_css("p", text: I18n.t("form.submitted.email_sent"))
+      expect(rendered).to have_no_css("p", text: I18n.t("form.submitted.email_sent"))
     end
   end
 
@@ -72,7 +72,7 @@ describe "forms/submitted/submitted.html.erb" do
     let(:logged_in) { false }
 
     it "does not render a sign out button" do
-      expect(rendered).not_to have_button(I18n.t("sign_out_of_govuk_one_login"))
+      expect(rendered).to have_no_button(I18n.t("sign_out_of_govuk_one_login"))
     end
   end
 

@@ -39,7 +39,7 @@ RSpec.describe Question::OrganisationNameComponent::View, type: :component do
       let(:answer_text) { "Store 123" }
 
       it "sets the field value" do
-        expect(page.find("input[type='text'][name='form[text]']").value).to eq answer_text.to_s
+        expect(page.find_field(type: "text", name: "form[text]").value).to eq answer_text.to_s
       end
     end
 
