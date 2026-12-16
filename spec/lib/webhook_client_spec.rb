@@ -86,6 +86,40 @@ RSpec.describe WebhookClient do
       end
     end
 
+    context "when the webhook takes longer than the overall timeout to respond" do
+      before do
+        stub_const("WebhookClient::TOTAL_TIMEOUT_SECONDS", 0.1)
+        stub_request(:post, url).to_return do
+          # The overall timeout interrupts this after 0.1 seconds
+          sleep 1
+          { status: 200 }
+        end
+      end
+
+      it "raises a RequestError" do
+        expect { client.post(body:, message_id:) }.to raise_error(WebhookClient::RequestError, "Webhook request took longer than 0.1 seconds") { |error|
+          expect(error.response_status).to be_nil
+        }
+      end
+    end
+
+    context "when resolving the hostname takes longer than the overall timeout" do
+      before do
+        stub_const("WebhookClient::TOTAL_TIMEOUT_SECONDS", 0.1)
+        allow(Resolv).to receive(:getaddresses) do
+          # The overall timeout interrupts this after 0.1 seconds
+          sleep 1
+          %w[93.184.215.14]
+        end
+        stub_request(:post, url).to_return(status: 200)
+      end
+
+      it "raises a RequestError without sending the request" do
+        expect { client.post(body:, message_id:) }.to raise_error(WebhookClient::RequestError, "Webhook request took longer than 0.1 seconds")
+        expect(WebMock).not_to have_requested(:post, url)
+      end
+    end
+
     context "when the webhook responds with a 4xx status" do
       before do
         stub_request(:post, url).to_return(status: 400)

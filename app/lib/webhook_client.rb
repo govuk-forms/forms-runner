@@ -1,4 +1,5 @@
 require "net/http"
+require "timeout"
 
 class WebhookClient
   class RequestError < StandardError
@@ -14,9 +15,17 @@ class WebhookClient
   # as retrying won't help.
   class DisallowedAddressError < StandardError; end
 
-  OPEN_TIMEOUT_SECONDS = 10
-  READ_TIMEOUT_SECONDS = 10
-  WRITE_TIMEOUT_SECONDS = 10
+  # Receivers should respond as soon as they get a request and process it afterwards, so these are short.
+  # OPEN_TIMEOUT_SECONDS is well under TOTAL_TIMEOUT_SECONDS so that if one of the host's addresses doesn't respond,
+  # SsrfFilter has time to try another.
+  OPEN_TIMEOUT_SECONDS = 2
+  READ_TIMEOUT_SECONDS = 5
+  WRITE_TIMEOUT_SECONDS = 5
+
+  # Limits the whole request, including looking up the host, which SsrfFilter does with Resolv and no timeout. The
+  # timeouts above only limit each step, and READ_TIMEOUT_SECONDS each read, so a slow webhook could take much longer
+  # without this.
+  TOTAL_TIMEOUT_SECONDS = 10
 
   NETWORK_ERRORS = [
     Timeout::Error,
@@ -37,20 +46,26 @@ class WebhookClient
   end
 
   def post(body:, message_id:)
-    response = send_request(
-      body:,
-      headers: {
-        "Content-Type" => "application/json",
-        "webhook-id" => message_id,
-        "webhook-timestamp" => Time.current.to_i.to_s,
-      },
-    )
+    response = Timeout.timeout(TOTAL_TIMEOUT_SECONDS) do
+      send_request(
+        body:,
+        headers: {
+          "Content-Type" => "application/json",
+          "webhook-id" => message_id,
+          "webhook-timestamp" => Time.current.to_i.to_s,
+        },
+      )
+    end
 
     unless response.is_a?(Net::HTTPSuccess)
       raise RequestError.new("Webhook responded with status #{response.code}", response_status: response.code.to_i)
     end
 
     response
+  rescue Timeout::Error
+    # send_request turns its own timeouts into RequestErrors, so this is only raised when the whole request takes too
+    # long
+    raise RequestError, "Webhook request took longer than #{TOTAL_TIMEOUT_SECONDS} seconds"
   end
 
 private
