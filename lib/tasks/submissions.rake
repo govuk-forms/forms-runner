@@ -591,6 +591,8 @@ def undelivered_delivery_summary_reason(delivery)
   return "failed (#{delivery.failure_reason})" if delivery.failed?
   # Webhook deliveries are given their delivery reference before they're sent
   return "sent, but not confirmed as delivered" if delivery.delivery_reference.present? && !delivery.webhook?
+  # Webhook jobs keep retrying failed requests until they run out of attempts, then mark the delivery as failed
+  return "retrying" if delivery.webhook? && delivery.last_attempt_at.present?
 
   "not sent"
 end
