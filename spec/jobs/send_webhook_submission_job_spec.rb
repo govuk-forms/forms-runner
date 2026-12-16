@@ -147,7 +147,8 @@ RSpec.describe SendWebhookSubmissionJob, type: :job do
 
       expect(webhook_submission_service_spy).to have_received(:submit).exactly(described_class::TOTAL_ATTEMPTS).times
       expect(delivery.reload).to be_failed
-      expect(delivery.failure_reason).to eq("job_failed")
+      expect(delivery.failure_reason).to eq("webhook_request_failed")
+      expect(delivery.failure_details).to eq({ "exception_class" => "WebhookClient::RequestError", "message" => "Request timed out" })
     end
   end
 end

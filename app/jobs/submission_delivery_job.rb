@@ -36,6 +36,9 @@ private
     case exception
     when Aws::S3::Errors::NoSuchKey
       "uploaded_file_not_found"
+    when WebhookClient::RequestError
+      # The job only gives up on these once it has run out of retries
+      "webhook_request_failed"
     else
       "job_failed"
     end
