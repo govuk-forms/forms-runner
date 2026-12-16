@@ -2,7 +2,7 @@ class SendWebhookSubmissionJob < SubmissionDeliveryJob
   # this translates to 24-28 hours of retrying
   TOTAL_ATTEMPTS = 14
 
-  retry_on WebhookSubmissionService::RequestError, wait: :polynomially_longer, attempts: TOTAL_ATTEMPTS
+  retry_on WebhookClient::RequestError, wait: :polynomially_longer, attempts: TOTAL_ATTEMPTS
 
   def perform(delivery)
     submission = delivery.submissions.sole

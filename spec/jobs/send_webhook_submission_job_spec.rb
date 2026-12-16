@@ -93,7 +93,7 @@ RSpec.describe SendWebhookSubmissionJob, type: :job do
 
   context "when the webhook request fails with an error that can be retried" do
     before do
-      allow(webhook_submission_service_spy).to receive(:submit).and_raise(WebhookSubmissionService::RequestError, "Request timed out")
+      allow(webhook_submission_service_spy).to receive(:submit).and_raise(WebhookClient::RequestError, "Request timed out")
     end
 
     it "leaves the delivery pending and enqueues a retry" do
@@ -107,7 +107,7 @@ RSpec.describe SendWebhookSubmissionJob, type: :job do
     it "marks the delivery as failed once the job has run out of retries" do
       perform_enqueued_jobs do
         described_class.perform_later(delivery)
-      rescue WebhookSubmissionService::RequestError # If we don't catch the error, the test aborts prematurely
+      rescue WebhookClient::RequestError # If we don't catch the error, the test aborts prematurely
         nil
       end
 
