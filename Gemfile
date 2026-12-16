@@ -129,4 +129,7 @@ group :test do
 
   # For validating against the JSON schema for form submissions
   gem "json_schemer"
+
+  # For stubbing HTTP requests, such as submissions sent to webhooks
+  gem "webmock", require: false
 end
