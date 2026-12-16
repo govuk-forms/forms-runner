@@ -5,7 +5,7 @@ module Forms
     before_action :redirect_if_save_and_return_disabled
 
     def new
-      @back_link = continue_path
+      @back_link = session[:save_progress_back_link] || continue_path
 
       return render_signed_in if auth_service.logged_in?
 
