@@ -1,6 +1,31 @@
 require "rails_helper"
 
 RSpec.describe Delivery, type: :model do
+  describe "validations" do
+    describe "delivery_reference" do
+      it "is required for webhook deliveries" do
+        delivery = build(:delivery, delivery_method: "webhook", delivery_reference: nil)
+
+        expect(delivery).not_to be_valid
+        expect(delivery.errors[:delivery_reference]).to include("can't be blank")
+      end
+
+      it "is valid for webhook deliveries with a delivery reference" do
+        delivery = build(:delivery, delivery_method: "webhook", delivery_reference: "msg_#{SecureRandom.uuid}")
+
+        expect(delivery).to be_valid
+      end
+
+      it "is not required for email deliveries" do
+        expect(build(:delivery, :email, :not_sent)).to be_valid
+      end
+
+      it "is not required for S3 deliveries" do
+        expect(build(:delivery, :s3, :not_sent)).to be_valid
+      end
+    end
+  end
+
   describe "#status" do
     it "returns pending when delivered_at and failed_at are nil" do
       delivery = create(:delivery, :pending)
