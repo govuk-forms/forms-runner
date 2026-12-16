@@ -26,6 +26,7 @@ RSpec.describe WebhookClient do
             body:,
             headers: {
               "Content-Type" => "application/json",
+              "Accept-Encoding" => "identity",
               "webhook-id" => message_id,
               "webhook-timestamp" => Time.current.to_i.to_s,
             },
@@ -66,6 +67,19 @@ RSpec.describe WebhookClient do
           nil,
           hash_including(ipaddr: "93.184.215.14"),
         )
+      end
+    end
+
+    context "when the webhook responds with a body" do
+      before do
+        stub_request(:post, url).to_return(status: 200, body: "x" * 100_000)
+      end
+
+      it "returns the response without keeping the body" do
+        response = client.post(body:, message_id:)
+
+        expect(response.code).to eq("200")
+        expect(response.body).not_to be_a(String)
       end
     end
 

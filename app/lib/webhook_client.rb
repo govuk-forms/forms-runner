@@ -51,6 +51,9 @@ class WebhookClient
         body:,
         headers: {
           "Content-Type" => "application/json",
+          # Otherwise Net::HTTP asks for a compressed response and decompresses the body we discard, raising a
+          # Zlib::Error if it's malformed
+          "Accept-Encoding" => "identity",
           "webhook-id" => message_id,
           "webhook-timestamp" => Time.current.to_i.to_s,
         },
@@ -89,7 +92,11 @@ private
         read_timeout: READ_TIMEOUT_SECONDS,
         write_timeout: WRITE_TIMEOUT_SECONDS,
       },
-    )
+    ) do |response|
+      # We only use the status, so read the body a chunk at a time and discard it, rather than letting Net::HTTP hold
+      # all of it in memory.
+      response.read_body { |_chunk| nil }
+    end
   rescue SsrfFilter::PrivateIPAddress => e
     raise DisallowedAddressError, "Webhook request blocked: #{e.message}"
   rescue *NETWORK_ERRORS => e
