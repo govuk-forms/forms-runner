@@ -15,6 +15,7 @@ RSpec.describe SendWebhookSubmissionJob, type: :job do
     allow(WebhookSubmissionService).to receive(:new).and_return(webhook_submission_service_spy)
     allow(EventLogger).to receive(:log_form_event)
     allow(CloudWatchService).to receive(:record_submission_sent_metric)
+    allow(CloudWatchService).to receive(:record_submission_delivery_latency_metric)
     allow(CloudWatchService).to receive(:record_job_failure_metric)
   end
 
@@ -48,6 +49,18 @@ RSpec.describe SendWebhookSubmissionJob, type: :job do
       )
     end
 
+    it "records the submission delivery latency metric" do
+      freeze_time do
+        submission.update!(created_at: 2.seconds.ago)
+
+        perform_enqueued_jobs do
+          described_class.perform_later(delivery)
+        end
+      end
+
+      expect(CloudWatchService).to have_received(:record_submission_delivery_latency_metric).with(2000, "Webhook")
+    end
+
     it "marks the delivery as delivered and updates the last attempt time" do
       freeze_time do
         perform_enqueued_jobs do
@@ -58,6 +71,22 @@ RSpec.describe SendWebhookSubmissionJob, type: :job do
         expect(delivery.delivered_at).to eq(Time.zone.now)
         expect(delivery).to be_delivered
       end
+    end
+  end
+
+  context "when recording a metric fails after the submission has been sent" do
+    before do
+      allow(CloudWatchService).to receive(:record_submission_delivery_latency_metric).and_raise(StandardError, "CloudWatch error")
+    end
+
+    it "leaves the delivery as delivered without sending it again" do
+      described_class.perform_later(delivery)
+
+      expect { perform_enqueued_jobs }.to raise_error(StandardError, "CloudWatch error")
+      expect(described_class).not_to have_been_enqueued
+      expect(webhook_submission_service_spy).to have_received(:submit).once
+      expect(delivery.reload).to be_delivered
+      expect(delivery.failed_at).to be_nil
     end
   end
 
@@ -79,6 +108,11 @@ RSpec.describe SendWebhookSubmissionJob, type: :job do
     it "sends cloudwatch metric for failure" do
       expect { described_class.new.perform(delivery) }.to raise_error(StandardError)
       expect(CloudWatchService).to have_received(:record_job_failure_metric).with("SendWebhookSubmissionJob")
+    end
+
+    it "does not record the submission delivery latency metric" do
+      expect { described_class.new.perform(delivery) }.to raise_error(StandardError)
+      expect(CloudWatchService).not_to have_received(:record_submission_delivery_latency_metric)
     end
 
     it "marks the delivery as failed without retrying" do

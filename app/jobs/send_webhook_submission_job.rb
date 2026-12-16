@@ -14,6 +14,9 @@ class SendWebhookSubmissionJob < SubmissionDeliveryJob
 
     delivery.update!(delivered_at: Time.zone.now)
     record_submission_sent!
+
+    submission_duration_ms = (Time.current - submission.submission_time).in_milliseconds.round
+    CloudWatchService.record_submission_delivery_latency_metric(submission_duration_ms, "Webhook")
   rescue StandardError
     CloudWatchService.record_job_failure_metric(self.class.name)
     raise
