@@ -27,6 +27,16 @@ RSpec.describe JsonSubmissionGenerator do
     allow(Flow::Journey).to receive(:new).and_return(journey)
   end
 
+  describe ".submission_hash" do
+    let(:is_s3_submission) { false }
+
+    it "returns the submission as a hash matching the generated JSON" do
+      submission_hash = described_class.submission_hash(submission:, is_s3_submission:)
+
+      expect(submission_hash.as_json).to eq(JSON.parse(described_class.generate_submission(submission:, is_s3_submission:)))
+    end
+  end
+
   describe ".generate_submission" do
     subject(:json_submission) { described_class.generate_submission(submission:, is_s3_submission:) }
 

@@ -1,5 +1,9 @@
 class JsonSubmissionGenerator
   def self.generate_submission(submission:, is_s3_submission:)
+    JSON.pretty_generate(submission_hash(submission:, is_s3_submission:))
+  end
+
+  def self.submission_hash(submission:, is_s3_submission:)
     form = submission.form
 
     submission_hash = {
@@ -14,6 +18,6 @@ class JsonSubmissionGenerator
       submission_hash[:language] = submission.submission_locale
     end
 
-    JSON.pretty_generate(submission_hash)
+    submission_hash
   end
 end
