@@ -62,4 +62,11 @@ RSpec.shared_context "with the Redis session store" do
   def redis_key(session_id)
     "session:#{private_id(session_id)}"
   end
+
+  # Gives the cache a Redis connection on which the given command times out
+  def make_redis_fail(command)
+    failing_connection = Redis.new(url: redis_url)
+    allow(failing_connection).to receive(command).and_raise(Redis::TimeoutError)
+    allow(cache).to receive(:redis).and_return(failing_connection)
+  end
 end
