@@ -13,7 +13,7 @@ module Forms
 
       if save_and_exit? && no_answer_given?(page_params)
         current_context.clear_stored_answer(@step)
-        return redirect_to save_progress_path(@form.id, @form.form_slug)
+        return redirect_to_save_progress
       end
 
       @step.question.with_none_of_the_above_selected
@@ -24,7 +24,7 @@ module Forms
           LogEventService.new(current_context, @step, request, changing_existing_answer, page_params).log_page_save
         end
 
-        return redirect_to save_progress_path(@form.id, @form.form_slug) if save_and_exit?
+        return redirect_to_save_progress if save_and_exit?
 
         redirect_to next_page
       else
