@@ -37,15 +37,49 @@ RSpec.describe SessionCache do
     expect(redis.exists?(redis_key(session_id))).to be false
   end
 
-  it "starts a new session when Redis is unavailable" do
-    allow(ActiveSupport.error_reporter).to receive(:report)
-    unavailable = described_class.new(url: "redis://localhost:1/0")
-    app = ActionDispatch::Cookies.new(SessionCacheStore.new(session_app, key: "_forms", cache: unavailable))
+  context "when Redis is unavailable" do
+    let(:cache) { described_class.new(url: "redis://localhost:1/0") }
 
-    status, = app.call(Rack::MockRequest.env_for("/save", Rails.application.env_config.dup))
+    before do
+      allow(Rails.logger).to receive(:warn)
+      allow(Sentry).to receive(:capture_exception)
+    end
 
-    expect(status).to eq 200
-    expect(ActiveSupport.error_reporter).to have_received(:report).with(an_instance_of(Redis::CannotConnectError), any_args).at_least(:once)
+    it "starts a new session" do
+      response = make_request("/save")
+
+      expect(response.status).to eq 200
+    end
+
+    it "logs that it cannot connect" do
+      make_request("/save")
+
+      expect(Rails.logger).to have_received(:warn).with("Unable to connect to Redis session store", hash_including(exception: "Redis::CannotConnectError")).at_least(:once)
+    end
+
+    it "reports the error to Sentry" do
+      make_request("/save")
+
+      expect(Sentry).to have_received(:capture_exception).with(an_instance_of(Redis::CannotConnectError)).at_least(:once)
+    end
+  end
+
+  context "when reading the session times out" do
+    it "fails the request without replacing the session" do
+      session_id = session_id_from(make_request("/save"))
+      make_redis_fail(:get)
+
+      expect { make_request("/", session_id:) }.to raise_error(Redis::TimeoutError)
+      expect(redis.get(redis_key(session_id))).to include('"answers"')
+    end
+  end
+
+  context "when saving the session fails" do
+    it "fails the request" do
+      make_redis_fail(:set)
+
+      expect { make_request("/save") }.to raise_error(Redis::TimeoutError)
+    end
   end
 
   context "when the session was saved by redis-session-store" do

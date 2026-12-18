@@ -1,10 +1,6 @@
 require "active_support/cache/redis_cache_store"
 
 # The Redis cache that SessionCacheStore keeps form fillers' sessions in.
-#
-# If Redis is unavailable, reads miss and writes are dropped, so the form
-# filler gets a new, empty session. RedisCacheStore's default error handler
-# logs this and reports it to Sentry.
 class SessionCache < ActiveSupport::Cache::RedisCacheStore
   TTL = 20.hours
 
@@ -28,8 +24,29 @@ class SessionCache < ActiveSupport::Cache::RedisCacheStore
     end
   end
 
+  # RedisCacheStore treats every Redis error as a cache miss, or a dropped
+  # write, so that a cache can't take an app down. That's wrong for sessions.
+  # If a read timed out, the form filler would be given a new session and lose
+  # their answers, even though the old session is still in Redis. If a write
+  # failed, we'd carry on as though the answer had been saved.
+  #
+  # So we only do that when we can't connect to Redis at all, which is the only
+  # case redis-session-store handled. The form filler gets a new, empty session
+  # and we log and report the error. Any other error is raised, so the request
+  # fails and can be retried with the session intact.
+  #
+  # We can't rely on RedisCacheStore's default error handler: it only logs if
+  # ActiveSupport::Cache::Store.logger is set, which it isn't, and only reports
+  # to Sentry if Sentry's Rails error subscriber is registered, which it isn't.
+  ERROR_HANDLER = lambda do |method:, exception:, **|
+    raise exception unless exception.is_a?(Redis::CannotConnectError)
+
+    Rails.logger.warn "Unable to connect to Redis session store", { method:, exception: exception.class.name }
+    Sentry.capture_exception(exception)
+  end
+
   def initialize(url:)
-    super(url:, namespace: "session", serializer: JsonSerializer)
+    super(url:, namespace: "session", serializer: JsonSerializer, error_handler: ERROR_HANDLER)
   end
 
   # CacheStore writes every session with `expires_in: expire_after`. We don't
