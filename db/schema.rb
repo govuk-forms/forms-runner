@@ -65,12 +65,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_122446) do
     t.datetime "created_at", null: false
     t.jsonb "form_document"
     t.integer "form_id"
-    t.integer "form_version"
     t.string "mode"
     t.string "reference"
     t.string "submission_locale", default: "en", null: false, comment: "The language the form was submitted in ISO 2 letter format. Normally either 'en' or 'cy'"
     t.datetime "updated_at", null: false
     t.jsonb "welsh_form_document"
+    t.integer "form_version"
     t.string "submission_uuid"
     t.index ["created_at", "form_id", "mode"], name: "index_submissions_on_created_at_and_form_id_and_mode"
     t.index ["submission_uuid"], name: "index_submissions_on_submission_uuid", unique: true
