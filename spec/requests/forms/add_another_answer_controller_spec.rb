@@ -188,6 +188,15 @@ RSpec.describe Forms::AddAnotherAnswerController, type: :request do
       it "redirects to the save progress page without validating the answer" do
         expect(response).to redirect_to(save_progress_path(mode: "preview-draft", form_id: form.form_id, form_slug: form.form_slug))
       end
+
+      it "has a back link on the save progress page to the add another answer page" do
+        post save_form_step_path(mode: "preview-draft", form_id: form.form_id, form_slug: form.form_slug, step_slug: previous_step_in_form.id), params: { question: { text: "previous answer" }, save_and_exit: "true" }
+        post(add_another_answer_path(mode: "preview-draft", form_id: form.form_id, form_slug: form.form_slug, step_slug: repeatable_step.id), params:)
+        follow_redirect!
+
+        back_link_href = Capybara.string(response.body).find("a.govuk-back-link")[:href]
+        expect(back_link_href).to eq add_another_answer_path(mode: "preview-draft", form_id: form.form_id, form_slug: form.form_slug, step_slug: repeatable_step.id)
+      end
     end
 
     context "with the maximum number of answers" do

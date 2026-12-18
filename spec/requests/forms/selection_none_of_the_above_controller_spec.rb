@@ -224,6 +224,15 @@ RSpec.describe Forms::SelectionNoneOfTheAboveController, type: :request do
             "none_of_the_above_answer" => "Custom answer",
           )
         end
+
+        it "has a back link on the save progress page to the none of the above page" do
+          post save_form_step_path(mode:, form_id: form_data.form_id, form_slug: form_data.form_slug, step_slug: text_question_step.id), params: { question: { text: "answer" }, save_and_exit: "true" }
+          post post_path, params: { question: { none_of_the_above_answer: }, save_and_exit: "true" }
+          follow_redirect!
+
+          back_link_href = Capybara.string(response.body).find("a.govuk-back-link")[:href]
+          expect(back_link_href).to eq selection_none_of_the_above_path(mode:, form_id: form_data.form_id, form_slug: form_data.form_slug, step_slug:)
+        end
       end
 
       context "when an invalid answer is given" do
@@ -240,6 +249,15 @@ RSpec.describe Forms::SelectionNoneOfTheAboveController, type: :request do
 
         it "redirects to the save progress page without validating the answer" do
           expect(response).to redirect_to(save_progress_path(mode:, form_id: form_data.form_id, form_slug: form_data.form_slug))
+        end
+
+        it "has a back link on the save progress page to the none of the above page" do
+          post save_form_step_path(mode:, form_id: form_data.form_id, form_slug: form_data.form_slug, step_slug: text_question_step.id), params: { question: { text: "answer" }, save_and_exit: "true" }
+          post post_path, params: { question: { none_of_the_above_answer: }, save_and_exit: "true" }
+          follow_redirect!
+
+          back_link_href = Capybara.string(response.body).find("a.govuk-back-link")[:href]
+          expect(back_link_href).to eq selection_none_of_the_above_path(mode:, form_id: form_data.form_id, form_slug: form_data.form_slug, step_slug:)
         end
 
         it "removes the stored answer" do
