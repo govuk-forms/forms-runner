@@ -1240,6 +1240,20 @@ RSpec.describe Forms::StepController, :capture_logging, type: :request do
         end
       end
 
+      context "when save and exit is then used on the check your answers page" do
+        let(:send_copy_of_answers) { "disabled" }
+
+        it "has a back link on the save progress page to the check your answers page" do
+          post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id), params: { question: { text: "answer 1" }, save_and_exit: "true" }
+          post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2), params: { question: { text: "answer 2" } }
+          get check_your_answers_path(mode:, form_id: 2, form_slug: form_data.form_slug)
+          get save_progress_path(mode:, form_id: 2, form_slug: form_data.form_slug)
+
+          back_link_href = Capybara.string(response.body).find("a.govuk-back-link")[:href]
+          expect(back_link_href).to eq check_your_answers_path(mode:, form_id: 2, form_slug: form_data.form_slug)
+        end
+      end
+
       it "has a back link on the save progress page to the question when no answer is given" do
         post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id), params: { question: { text: "answer 1" }, save_and_exit: "true" }
         post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2), params: { question: { text: "" }, save_and_exit: "true" }

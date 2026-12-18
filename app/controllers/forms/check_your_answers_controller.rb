@@ -10,6 +10,7 @@ module Forms
     def show
       return redirect_to form_step_path(current_context.form.id, current_context.form.form_slug, current_context.next_step_slug, nil) unless current_context.can_visit?(CheckYourAnswersStep::CHECK_YOUR_ANSWERS_STEP_SLUG)
 
+      session[:save_progress_back_link] = request.path
       setup_check_your_answers
       copy_of_answers_enabled = current_context.form.copy_of_answers_enabled?
       will_send_copy_of_answers = will_send_copy_of_answers?
