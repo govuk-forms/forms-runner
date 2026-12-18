@@ -73,6 +73,16 @@ RSpec.describe "submissions.rake", type: :task do
       it "displays the submission email address" do
         expect { task.invoke("test_ref") }.to output(a_string_including("submission_email: #{delivery.submission_email}")).to_stdout
       end
+
+      context "when the delivery has no delivery reference" do
+        before do
+          delivery.update!(delivery_reference: nil)
+        end
+
+        it "says the email hasn't been sent by SES" do
+          expect { task.invoke("test_ref") }.to output(a_string_including("delivery_reference: (none, the email has not yet been sent by SES)")).to_stdout
+        end
+      end
     end
 
     context "when the delivery method is S3" do
@@ -85,6 +95,16 @@ RSpec.describe "submissions.rake", type: :task do
   s3_bucket_name: #{delivery.s3_bucket_name}
   s3_bucket_region: #{delivery.s3_bucket_region}
           STDOUT
+      end
+
+      context "when the delivery has no delivery reference" do
+        before do
+          delivery.update!(delivery_reference: nil)
+        end
+
+        it "says the file hasn't been uploaded to S3" do
+          expect { task.invoke("test_ref") }.to output(a_string_including("delivery_reference: (none, the file has not yet been uploaded to S3)")).to_stdout
+        end
       end
     end
 
@@ -138,10 +158,16 @@ RSpec.describe "submissions.rake", type: :task do
       end
     end
 
-    it "reports pending webhook deliveries as not sent, even though they have a delivery reference" do
-      create_delivery(:pending, delivery_method: "webhook")
+    it "reports pending webhook deliveries that haven't been attempted as not sent, even though they have a delivery reference" do
+      create_delivery(:pending, delivery_method: "webhook", last_attempt_at: nil)
 
       expect { task.invoke("form", "webhook") }.to output(a_string_including("By reason:\n  not sent: 1\n")).to_stdout
+    end
+
+    it "reports pending webhook deliveries that have been attempted as retrying" do
+      create_delivery(:pending, delivery_method: "webhook")
+
+      expect { task.invoke("form", "webhook") }.to output(a_string_including("By reason:\n  retrying: 1\n")).to_stdout
     end
 
     it "aborts with a usage message when min_age_minutes is invalid" do

@@ -557,7 +557,7 @@ end
 def print_delivery_details(delivery, indent: "")
   puts "#{indent}Delivery #{delivery.id} (#{delivery.delivery_method}, #{delivery.delivery_schedule})"
   puts "#{indent}  status: #{delivery.status}"
-  puts "#{indent}  delivery_reference: #{delivery.delivery_reference.presence || '(none, the email has not yet been sent by SES)'}"
+  puts "#{indent}  delivery_reference: #{delivery.delivery_reference.presence || missing_delivery_reference_description(delivery)}"
   %i[submission_email s3_bucket_aws_account_id s3_bucket_name s3_bucket_region webhook_url batch_begin_at created_at last_attempt_at delivered_at failed_at failure_reason].each do |attribute|
     value = delivery.public_send(attribute)
     puts "#{indent}  #{attribute}: #{value}" if value.present?
@@ -569,6 +569,15 @@ def print_delivery_details(delivery, indent: "")
     Array(bounce["bouncedRecipients"]).each do |recipient|
       puts "#{indent}  bounced recipient: #{recipient['emailAddress']}, action: #{recipient['action']}, status: #{recipient['status']}, diagnostic code: #{recipient['diagnosticCode']}"
     end
+  end
+end
+
+def missing_delivery_reference_description(delivery)
+  case delivery.delivery_method
+  when "s3"
+    "(none, the file has not yet been uploaded to S3)"
+  else
+    "(none, the email has not yet been sent by SES)"
   end
 end
 
@@ -591,6 +600,8 @@ def undelivered_delivery_summary_reason(delivery)
   return "failed (#{delivery.failure_reason})" if delivery.failed?
   # Webhook deliveries are given their delivery reference before they're sent
   return "sent, but not confirmed as delivered" if delivery.delivery_reference.present? && !delivery.webhook?
+  # Webhook jobs keep retrying failed requests until they run out of attempts, then mark the delivery as failed
+  return "retrying" if delivery.webhook? && delivery.last_attempt_at.present?
 
   "not sent"
 end
