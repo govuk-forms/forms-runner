@@ -198,4 +198,32 @@ RSpec.describe Delivery, type: :model do
       expect(delivery.failure_details).to be_nil
     end
   end
+
+  describe "delivery_reference uniqueness" do
+    let(:delivery_reference) { "msg_#{SecureRandom.uuid}" }
+
+    it "does not allow two deliveries with the same delivery reference" do
+      create(:delivery, :webhook, delivery_reference:)
+
+      expect {
+        create(:delivery, :webhook, delivery_reference:)
+      }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    it "does not allow deliveries with different delivery methods to share a delivery reference" do
+      create(:delivery, :email, delivery_reference:)
+
+      expect {
+        create(:delivery, :s3, delivery_reference:)
+      }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    it "allows multiple deliveries without a delivery reference" do
+      create(:delivery, :email, :not_sent)
+
+      expect {
+        create(:delivery, :s3, :not_sent)
+      }.not_to raise_error
+    end
+  end
 end

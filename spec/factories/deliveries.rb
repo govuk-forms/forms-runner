@@ -21,6 +21,14 @@ FactoryBot.define do
       s3_bucket_region { "eu-west-2" }
     end
 
+    trait :webhook do
+      formats { %w[json] }
+
+      delivery_method { "webhook" }
+      webhook_url { Faker::Internet.url(scheme: "https") }
+      delivery_reference { "msg_#{SecureRandom.uuid}" }
+    end
+
     trait :not_sent do
       delivery_reference { nil }
     end
