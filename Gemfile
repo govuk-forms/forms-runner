@@ -6,7 +6,7 @@ ruby file: ".ruby-version"
 gem "rails", "~> 8.1.4"
 
 # Use the Puma web server [https://github.com/puma/puma]
-gem "puma", "~> 8.1.3"
+gem "puma", "~> 8.2.0"
 
 # Use Sentry (https://sentry.io/for/ruby/?platform=sentry.ruby.rails#)
 gem "sentry-rails", "~> 7"
@@ -63,16 +63,16 @@ gem "uk_postcode"
 gem "lograge"
 
 # For distributed tracing and telemetry
-gem "opentelemetry-exporter-otlp", "~> 0.37.0"
-gem "opentelemetry-exporter-otlp-metrics", "~> 0.15.0"
-gem "opentelemetry-instrumentation-all", "~> 0.102.0"
-gem "opentelemetry-metrics-sdk", "~> 0.22.0"
-gem "opentelemetry-propagator-xray", "~> 0.27.0"
-gem "opentelemetry-sdk", "~> 1.13"
+gem "opentelemetry-exporter-otlp", "~> 0.37.1"
+gem "opentelemetry-exporter-otlp-metrics", "~> 0.15.1"
+gem "opentelemetry-instrumentation-all", "~> 0.103.0"
+gem "opentelemetry-metrics-sdk", "~> 0.23.0"
+gem "opentelemetry-propagator-xray", "~> 0.27.1"
+gem "opentelemetry-sdk", "~> 1.14"
 
 # For AWS interactions
 gem "aws-sdk-cloudwatch"
-gem "aws-sdk-codepipeline", "~> 1.132"
+gem "aws-sdk-codepipeline", "~> 1.133"
 gem "aws-sdk-kms"
 gem "aws-sdk-s3"
 gem "aws-sdk-sesv2"
