@@ -423,6 +423,20 @@ RSpec.describe Submission, type: :model do
       end
     end
 
+    context "when the submission has a webhook delivery" do
+      it "returns false if the delivery is pending" do
+        submission = create(:submission, deliveries: [create(:delivery, :pending, delivery_method: "webhook")])
+
+        expect(described_class).not_to be_sent(submission.reference)
+      end
+
+      it "returns true if the delivery has been delivered" do
+        submission = create(:submission, deliveries: [create(:delivery, :delivered, delivery_method: "webhook")])
+
+        expect(described_class).to be_sent(submission.reference)
+      end
+    end
+
     context "when there are multiple deliveries for the submission" do
       it "returns false if any delivery is not sent" do
         submission = create(:submission, deliveries: [create(:delivery), create(:delivery, :not_sent)])

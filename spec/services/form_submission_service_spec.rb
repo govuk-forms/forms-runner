@@ -382,6 +382,12 @@ RSpec.describe FormSubmissionService, :capture_logging do
             webhook_url: "https://example.com/webhook",
           )
         end
+
+        it "sets the delivery reference to a message ID" do
+          service.submit
+
+          expect(Submission.last.deliveries.sole.delivery_reference).to match(/\Amsg_\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/)
+        end
       end
 
       context "when the submission type is s3" do

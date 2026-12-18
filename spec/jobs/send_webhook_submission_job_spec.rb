@@ -5,7 +5,7 @@ RSpec.describe SendWebhookSubmissionJob, type: :job do
 
   let(:submission) do
     create(:submission).tap do |submission|
-      submission.deliveries.create!(delivery_method: "webhook", formats: %w[json], webhook_url: "https://example.com/webhook")
+      submission.deliveries.create!(delivery_method: "webhook", formats: %w[json], webhook_url: "https://example.com/webhook", delivery_reference: "msg_#{SecureRandom.uuid}")
     end
   end
   let(:delivery) { submission.deliveries.first }

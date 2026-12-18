@@ -123,7 +123,10 @@ private
   def delivery_method_attributes(delivery_configuration)
     case delivery_configuration.delivery_method
     when "webhook"
-      { webhook_url: delivery_configuration.webhook_url }
+      {
+        webhook_url: delivery_configuration.webhook_url,
+        delivery_reference: "msg_#{SecureRandom.uuid}",
+      }
     else
       {}
     end

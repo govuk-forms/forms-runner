@@ -1,6 +1,31 @@
 require "rails_helper"
 
 RSpec.describe Delivery, type: :model do
+  describe "validations" do
+    describe "delivery_reference" do
+      it "is required for webhook deliveries" do
+        delivery = build(:delivery, delivery_method: "webhook", delivery_reference: nil)
+
+        expect(delivery).not_to be_valid
+        expect(delivery.errors[:delivery_reference]).to include("can't be blank")
+      end
+
+      it "is valid for webhook deliveries with a delivery reference" do
+        delivery = build(:delivery, delivery_method: "webhook", delivery_reference: "msg_#{SecureRandom.uuid}")
+
+        expect(delivery).to be_valid
+      end
+
+      it "is not required for email deliveries" do
+        expect(build(:delivery, :email, :not_sent)).to be_valid
+      end
+
+      it "is not required for S3 deliveries" do
+        expect(build(:delivery, :s3, :not_sent)).to be_valid
+      end
+    end
+  end
+
   describe "#status" do
     it "returns pending when delivered_at and failed_at are nil" do
       delivery = create(:delivery, :pending)
@@ -196,6 +221,34 @@ RSpec.describe Delivery, type: :model do
       expect(delivery.failed_at).to be_nil
       expect(delivery.failure_reason).to be_nil
       expect(delivery.failure_details).to be_nil
+    end
+  end
+
+  describe "delivery_reference uniqueness" do
+    let(:delivery_reference) { "msg_#{SecureRandom.uuid}" }
+
+    it "does not allow two deliveries with the same delivery reference" do
+      create(:delivery, :webhook, delivery_reference:)
+
+      expect {
+        create(:delivery, :webhook, delivery_reference:)
+      }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    it "does not allow deliveries with different delivery methods to share a delivery reference" do
+      create(:delivery, :email, delivery_reference:)
+
+      expect {
+        create(:delivery, :s3, delivery_reference:)
+      }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    it "allows multiple deliveries without a delivery reference" do
+      create(:delivery, :email, :not_sent)
+
+      expect {
+        create(:delivery, :s3, :not_sent)
+      }.not_to raise_error
     end
   end
 end

@@ -24,6 +24,9 @@ class Delivery < ApplicationRecord
     webhook: "webhook",
   }
 
+  # The delivery reference is used as the webhook message ID, so it must be set before the webhook request is sent
+  validates :delivery_reference, presence: true, if: :webhook?
+
   def status
     return :pending if delivered_at.nil? && failed_at.nil?
     return :delivered if delivered_at.present? && failed_at.nil?
