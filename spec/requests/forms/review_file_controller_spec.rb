@@ -125,6 +125,15 @@ RSpec.describe Forms::ReviewFileController, type: :request do
       it "redirects to the save progress page" do
         expect(response).to redirect_to(save_progress_path(mode:, form_id: form_data.form_id, form_slug: form_data.form_slug))
       end
+
+      it "has a back link on the save progress page to the review file page" do
+        post save_form_step_path(mode:, form_id: form_data.form_id, form_slug: form_data.form_slug, step_slug: previous_step_in_form.id), params: { question: { text: "previous answer" }, save_and_exit: "true" }
+        post(review_file_continue_path(mode:, form_id: form_data.form_id, form_slug: form_data.form_slug, step_slug:), params:)
+        follow_redirect!
+
+        back_link_href = Capybara.string(response.body).find("a.govuk-back-link")[:href]
+        expect(back_link_href).to eq review_file_path(mode:, form_id: form_data.form_id, form_slug: form_data.form_slug, step_slug:)
+      end
     end
 
     context "when the question is a file upload question" do
