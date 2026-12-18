@@ -19,7 +19,6 @@ gem "govuk_notify_rails"
 
 # Use Redis for session storage
 gem "redis"
-gem "redis-session-store"
 
 # Use SolidQueue for ActiveJob
 gem "solid_queue", "~> 1.7"
