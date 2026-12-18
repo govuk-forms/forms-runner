@@ -29,10 +29,16 @@ jobs:
           POSTGRES_DB: forms_runner_test
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
+      # For the session store specs. We deploy Valkey 8.2, but it has no public image
+      valkey:
+        image: valkey/valkey:8.1-alpine
+        ports:
+          - "6379:6379"
     env:
       RAILS_ENV: "test"
       DATABASE_URL: "postgres://postgres:postgres@localhost:5432/forms_runner_test"
       QUEUE_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/forms_runner_test_queue"
+      TEST_REDIS_URL: "redis://localhost:6379/0"
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
