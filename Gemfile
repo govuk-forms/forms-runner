@@ -56,6 +56,9 @@ gem "govuk-forms-markdown", github: "govuk-forms/govuk-forms-markdown", tag: "0.
 # For compiling our frontend assets
 gem "vite_rails"
 
+# For blocking webhook requests to internal addresses
+gem "ssrf_filter"
+
 # validate postcodes
 gem "uk_postcode"
 
@@ -129,4 +132,7 @@ group :test do
 
   # For validating against the JSON schema for form submissions
   gem "json_schemer"
+
+  # For stubbing HTTP requests, such as submissions sent to webhooks
+  gem "webmock", require: false
 end
