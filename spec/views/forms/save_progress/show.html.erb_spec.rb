@@ -55,7 +55,7 @@ describe "forms/save_progress/show.html.erb" do
     let(:logged_in) { false }
 
     it "does not have a button to sign out of GOV.UK One Login" do
-      expect(rendered).not_to have_button(I18n.t("sign_out_of_govuk_one_login"))
+      expect(rendered).to have_no_button(I18n.t("sign_out_of_govuk_one_login"))
     end
   end
 

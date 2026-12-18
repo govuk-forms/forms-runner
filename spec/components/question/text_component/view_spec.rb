@@ -29,14 +29,14 @@ RSpec.describe Question::TextComponent::View, type: :component do
     end
 
     it "renders a text input field" do
-      expect(page).to have_css("input[type='text'][name='form[text]']")
+      expect(page).to have_field("form[text]", type: "text")
     end
 
     context "when the user has provided an answer" do
       let(:answer_text) { Faker::Quote.yoda }
 
       it "sets the field value" do
-        expect(page.find("input[type='text'][name='form[text]']").value).to eq answer_text
+        expect(page.find_field(type: "text", name: "form[text]").value).to eq answer_text
       end
     end
 

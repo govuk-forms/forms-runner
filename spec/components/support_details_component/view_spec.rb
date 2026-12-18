@@ -15,7 +15,7 @@ RSpec.describe SupportDetailsComponent::View, type: :component do
       it "displays the contact details section" do
         render_inline(described_class.new(OpenStruct.new(contact_details)))
 
-        expect(page).to have_content("Get help with this form")
+        expect(page).to have_text("Get help with this form")
       end
     end
   end
@@ -33,7 +33,7 @@ RSpec.describe SupportDetailsComponent::View, type: :component do
     it "does not display the contact details section" do
       render_inline(described_class.new(OpenStruct.new(contact_details)))
 
-      expect(page).not_to have_content("Get help with this form")
+      expect(page).to have_no_text("Get help with this form")
     end
   end
 

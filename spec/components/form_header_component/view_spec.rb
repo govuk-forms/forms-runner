@@ -9,7 +9,7 @@ RSpec.describe FormHeaderComponent::View, type: :component do
   it "has service name" do
     render_inline(described_class.new(current_context:, auth_service:, mode:))
 
-    expect(page).to have_selector(
+    expect(page).to have_css(
       "header .govuk-service-navigation .govuk-service-navigation__service-name",
       text: "test_form_name",
     )
@@ -31,8 +31,8 @@ RSpec.describe FormHeaderComponent::View, type: :component do
     allow(Settings.forms_admin).to receive(:base_url).and_return("http://forms-admin")
     render_inline(described_class.new(current_context:, auth_service:, mode:))
 
-    expect(page).not_to have_link("Your questions")
-    expect(page).not_to have_link(href: /^http:\/\/forms-admin/)
+    expect(page).to have_no_link("Your questions")
+    expect(page).to have_no_link(href: /^http:\/\/forms-admin/)
   end
 
   context "when mode is preview_draft" do
@@ -41,11 +41,11 @@ RSpec.describe FormHeaderComponent::View, type: :component do
     it "has service name" do
       render_inline(described_class.new(current_context:, auth_service:, mode:))
 
-      expect(page).to have_selector(
+      expect(page).to have_css(
         "header .govuk-service-navigation .govuk-service-navigation__service-name",
         text: "test_form_name",
       )
-      expect(page).to have_selector(".app-header--preview-draft")
+      expect(page).to have_css(".app-header--preview-draft")
     end
 
     it "has a link to 'Add and edit your questions' in admin" do
@@ -70,11 +70,11 @@ RSpec.describe FormHeaderComponent::View, type: :component do
     it "has service name" do
       render_inline(described_class.new(current_context:, auth_service:, mode:))
 
-      expect(page).to have_selector(
+      expect(page).to have_css(
         "header .govuk-service-navigation .govuk-service-navigation__service-name",
         text: "test_form_name",
       )
-      expect(page).to have_selector(".app-header--preview-archived")
+      expect(page).to have_css(".app-header--preview-archived")
     end
 
     it "links to the forms-admin homepage" do
@@ -92,11 +92,11 @@ RSpec.describe FormHeaderComponent::View, type: :component do
     it "has service name" do
       render_inline(described_class.new(current_context:, auth_service:, mode:))
 
-      expect(page).to have_selector(
+      expect(page).to have_css(
         "header .govuk-service-navigation .govuk-service-navigation__service-name",
         text: "test_form_name",
       )
-      expect(page).to have_selector(".app-header--preview-live")
+      expect(page).to have_css(".app-header--preview-live")
     end
 
     it "has a link to 'Your Questions' in admin" do
@@ -115,7 +115,7 @@ RSpec.describe FormHeaderComponent::View, type: :component do
     end
 
     it "does not show an environment tag" do
-      expect(page).not_to have_css(".govuk-tag", text: I18n.t("environment_names.production"))
+      expect(page).to have_no_css(".govuk-tag", text: I18n.t("environment_names.production"))
     end
   end
 
@@ -149,7 +149,7 @@ RSpec.describe FormHeaderComponent::View, type: :component do
     it "has service name" do
       render_inline(described_class.new(current_context:, auth_service:, mode:))
 
-      expect(page).to have_selector(
+      expect(page).to have_css(
         "header .govuk-service-navigation .govuk-service-navigation__service-name",
         text: "test_form_name",
       )
@@ -158,8 +158,8 @@ RSpec.describe FormHeaderComponent::View, type: :component do
     it "renders the brand logo with the organisation name as alt text" do
       render_inline(described_class.new(current_context:, auth_service:, mode:))
 
-      expect(page.find(".app-header__logo-link img")["src"]).to have_content "/assets/brands/weatherfield/logo-abc123.png"
-      expect(page.find(".app-header__logo-link img")["alt"]).to have_content "Weatherfield Borough Council"
+      expect(page.find(".app-header__logo-link img")["src"]).to have_text "/assets/brands/weatherfield/logo-abc123.png"
+      expect(page.find(".app-header__logo-link img")["alt"]).to have_text "Weatherfield Borough Council"
     end
 
     it "links to the brand homepage" do
@@ -177,14 +177,14 @@ RSpec.describe FormHeaderComponent::View, type: :component do
     it "renders the one login service header" do
       render_inline(described_class.new(current_context:, auth_service:, mode:))
 
-      expect(page).to have_selector("header .cross-service-header .one-login-header")
-      expect(page).not_to have_selector(".govuk-header")
+      expect(page).to have_css("header .cross-service-header .one-login-header")
+      expect(page).to have_no_css(".govuk-header")
     end
 
     it "has service name" do
       render_inline(described_class.new(current_context:, auth_service:, mode:))
 
-      expect(page).to have_selector(
+      expect(page).to have_css(
         "header .govuk-service-navigation .govuk-service-navigation__service-name",
         text: "test_form_name",
       )
@@ -220,8 +220,8 @@ RSpec.describe FormHeaderComponent::View, type: :component do
       allow(Settings.forms_admin).to receive(:base_url).and_return("http://forms-admin")
       render_inline(described_class.new(current_context:, auth_service:, mode:))
 
-      expect(page).not_to have_link("Your questions")
-      expect(page).not_to have_link(href: /^http:\/\/forms-admin/)
+      expect(page).to have_no_link("Your questions")
+      expect(page).to have_no_link(href: /^http:\/\/forms-admin/)
     end
 
     %w[
@@ -254,7 +254,7 @@ RSpec.describe FormHeaderComponent::View, type: :component do
   context "when current_context is nil" do
     it "does not show service name" do
       render_inline(described_class.new(current_context: nil, auth_service:, mode:))
-      expect(page).not_to have_selector(".govuk-header__service-name")
+      expect(page).to have_no_css(".govuk-header__service-name")
     end
   end
 end

@@ -28,14 +28,14 @@ RSpec.describe Question::NumberComponent::View, type: :component do
     end
 
     it "renders a text input field" do
-      expect(page).to have_css("input[type='text'][name='form[number]']")
+      expect(page).to have_field("form[number]", type: "text")
     end
 
     context "when the user has provided an answer" do
       let(:number) { 8 }
 
       it "sets the field value" do
-        expect(page.find("input[type='text'][name='form[number]']").value).to eq number.to_s
+        expect(page.find_field(type: "text", name: "form[number]").value).to eq number.to_s
       end
     end
 

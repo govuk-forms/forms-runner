@@ -23,7 +23,7 @@ RSpec.describe Question::AddressComponent::View, type: :component do
       expect(page).to have_css("input[type='text'][name='form[address1]'][autocomplete='address-line1']")
       expect(page).to have_css("input[type='text'][name='form[address2]'][autocomplete='address-line2']")
       expect(page).to have_css("input[type='text'][name='form[town_or_city]'][autocomplete='address-level2']")
-      expect(page).to have_css("input[type='text'][name='form[county]']")
+      expect(page).to have_field("form[county]", type: "text")
       expect(page).to have_css("input[type='text'][name='form[postcode]'][autocomplete='postal-code']")
     end
 

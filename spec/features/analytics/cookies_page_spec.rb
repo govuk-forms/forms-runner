@@ -85,15 +85,15 @@ private
   end
 
   def it_loads_google_analytics
-    expect(page).to have_selector('script[src*="googletagmanager"]', visible: :hidden)
+    expect(page).to have_css('script[src*="googletagmanager"]', visible: :hidden)
   end
 
   def it_does_not_load_google_analytics
-    expect(page).not_to have_selector('script[src*="googletagmanager"]', visible: :hidden)
+    expect(page).to have_no_css('script[src*="googletagmanager"]', visible: :hidden)
   end
 
   def it_does_not_display_the_cookie_banner
-    expect(page).not_to have_css(".govuk-cookie-banner", visible: :visible)
+    expect(page).to have_no_css(".govuk-cookie-banner", visible: :visible)
   end
 
   def it_displays_the_cookie_consent_form
@@ -112,7 +112,7 @@ private
   end
 
   def it_does_not_display_the_cookie_consent_form
-    expect(page).not_to have_css("form", visible: :visible)
+    expect(page).to have_no_css("form", visible: :visible)
   end
 
   def it_displays_the_success_message
@@ -120,7 +120,7 @@ private
   end
 
   def it_does_not_display_the_success_message
-    expect(page).not_to have_text("You’ve set your cookie preferences.")
+    expect(page).to have_no_text("You’ve set your cookie preferences.")
   end
 
   def it_displays_the_non_js_message
@@ -128,6 +128,6 @@ private
   end
 
   def it_does_not_display_the_non_js_message
-    expect(page).not_to have_text("We cannot change your cookie settings at the moment because JavaScript is not running in your browser.")
+    expect(page).to have_no_text("We cannot change your cookie settings at the moment because JavaScript is not running in your browser.")
   end
 end

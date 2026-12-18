@@ -49,7 +49,7 @@ describe "forms/sign_out/confirm.html.erb" do
   end
 
   it "does not show an error summary" do
-    expect(rendered).not_to have_css(".govuk-error-summary")
+    expect(rendered).to have_no_css(".govuk-error-summary")
   end
 
   context "when the user has not chosen an option" do

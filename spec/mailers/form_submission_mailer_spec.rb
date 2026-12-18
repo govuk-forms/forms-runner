@@ -35,7 +35,7 @@ describe FormSubmissionMailer, type: :mailer do
 
     it "still shows the GOV.UK banner" do
       expect(mail.html_part.body).to have_link("GOV.UK", href: "https://www.gov.uk")
-      expect(mail.html_part.body).not_to have_link(href: brand.organisation_url)
+      expect(mail.html_part.body).to have_no_link(href: brand.organisation_url)
     end
   end
 
@@ -70,7 +70,7 @@ describe FormSubmissionMailer, type: :mailer do
         end
 
         it "does not include the form preview text" do
-          expect(part.body).not_to have_css("p", text: I18n.t("mailer.submission.preview"))
+          expect(part.body).to have_no_css("p", text: I18n.t("mailer.submission.preview"))
         end
 
         it "includes text about the submission time" do
@@ -147,7 +147,7 @@ describe FormSubmissionMailer, type: :mailer do
         end
 
         it "does not include the form preview text" do
-          expect(part.body).not_to have_text(I18n.t("mailer.submission.preview"))
+          expect(part.body).to have_no_text(I18n.t("mailer.submission.preview"))
         end
 
         it "includes text about the submission time" do
@@ -265,7 +265,7 @@ describe FormSubmissionMailer, type: :mailer do
         let(:part) { mail.html_part }
 
         it "does not include text about the payment" do
-          expect(part.body).not_to have_css("p", text: I18n.t("mailer.submission.payment"))
+          expect(part.body).to have_no_css("p", text: I18n.t("mailer.submission.payment"))
         end
       end
 
@@ -273,7 +273,7 @@ describe FormSubmissionMailer, type: :mailer do
         let(:part) { mail.text_part }
 
         it "does not include text about the payment" do
-          expect(part.body).not_to have_text(I18n.t("mailer.submission.payment"))
+          expect(part.body).to have_no_text(I18n.t("mailer.submission.payment"))
         end
       end
     end
@@ -303,7 +303,7 @@ describe FormSubmissionMailer, type: :mailer do
         let(:part) { mail.html_part }
 
         it "does not include text about the CSV filename" do
-          expect(part.body).not_to have_css("p", text: I18n.t("mailer.submission.csv_file", filename: csv_filename))
+          expect(part.body).to have_no_css("p", text: I18n.t("mailer.submission.csv_file", filename: csv_filename))
         end
       end
 
@@ -311,7 +311,7 @@ describe FormSubmissionMailer, type: :mailer do
         let(:part) { mail.text_part }
 
         it "does not include text about the CSV filename" do
-          expect(part.body).not_to have_text(I18n.t("mailer.submission.csv_file", filename: csv_filename))
+          expect(part.body).to have_no_text(I18n.t("mailer.submission.csv_file", filename: csv_filename))
         end
       end
 

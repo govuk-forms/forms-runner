@@ -28,7 +28,7 @@ RSpec.describe Question::NationalInsuranceNumberComponent::View, type: :componen
     end
 
     it "renders a text input field" do
-      expect(page).to have_css("input[type='text'][name='form[national_insurance_number]']")
+      expect(page).to have_field("form[national_insurance_number]", type: "text")
     end
 
     it "renders at 10-character width (https://design-system.service.gov.uk/components/text-input/#fixed-width-inputs)" do
@@ -39,7 +39,7 @@ RSpec.describe Question::NationalInsuranceNumberComponent::View, type: :componen
       let(:national_insurance_number) { 8 }
 
       it "sets the field value" do
-        expect(page.find("input[type='text'][name='form[national_insurance_number]']").value).to eq national_insurance_number.to_s
+        expect(page.find_field(type: "text", name: "form[national_insurance_number]").value).to eq national_insurance_number.to_s
       end
     end
 

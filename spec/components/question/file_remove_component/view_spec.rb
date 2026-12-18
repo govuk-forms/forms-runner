@@ -19,7 +19,7 @@ RSpec.describe Question::FileRemoveComponent::View, type: :component do
   end
 
   it "renders the original file name" do
-    expect(page).to have_content(question.original_filename)
+    expect(page).to have_text(question.original_filename)
   end
 
   it "renders radio buttons to confirm removal" do

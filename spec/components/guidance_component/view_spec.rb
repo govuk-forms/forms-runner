@@ -15,7 +15,7 @@ RSpec.describe GuidanceComponent::View, type: :component do
     let(:page_heading) { nil }
 
     it "does not render" do
-      expect(page).not_to have_css("*")
+      expect(page).to have_no_css("*")
     end
   end
 
@@ -23,7 +23,7 @@ RSpec.describe GuidanceComponent::View, type: :component do
     let(:guidance_markdown) { nil }
 
     it "does not render" do
-      expect(page).not_to have_css("*")
+      expect(page).to have_no_css("*")
     end
   end
 
@@ -42,7 +42,7 @@ RSpec.describe GuidanceComponent::View, type: :component do
       let(:guidance_markdown) { "<script>alert(\"Hi\")</script>" }
 
       it "does not render the script element" do
-        expect(page).not_to have_css("script")
+        expect(page).to have_no_css("script")
       end
     end
   end

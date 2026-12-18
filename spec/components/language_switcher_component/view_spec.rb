@@ -13,7 +13,7 @@ RSpec.describe LanguageSwitcherComponent::View, type: :component do
 
   context "with no languages provided" do
     it "does not render" do
-      expect(page).not_to have_css("nav")
+      expect(page).to have_no_css("nav")
     end
   end
 
@@ -21,7 +21,7 @@ RSpec.describe LanguageSwitcherComponent::View, type: :component do
     let(:languages) { %w[en] }
 
     it "does not render" do
-      expect(page).not_to have_css("nav")
+      expect(page).to have_no_css("nav")
     end
   end
 
@@ -34,7 +34,7 @@ RSpec.describe LanguageSwitcherComponent::View, type: :component do
 
     it "adds unlinked text for the current language" do
       expect(page).to have_text("English")
-      expect(page).not_to have_link("English")
+      expect(page).to have_no_link("English")
     end
 
     it "adds links for all other languages with the correct attributes" do

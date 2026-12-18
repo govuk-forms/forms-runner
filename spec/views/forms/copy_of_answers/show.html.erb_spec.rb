@@ -31,7 +31,7 @@ describe "forms/copy_of_answers/show.html.erb" do
   end
 
   it "has the hint text" do
-    expect(rendered).to have_content(I18n.t("forms.copy_of_answers.show.hint"))
+    expect(rendered).to have_text(I18n.t("forms.copy_of_answers.show.hint"))
   end
 
   it "has a back link" do
@@ -51,7 +51,7 @@ describe "forms/copy_of_answers/show.html.erb" do
     let(:logged_in_email) { "foo@example.com" }
 
     it "includes the email in the hint text" do
-      expect(rendered).to have_content(I18n.t("forms.copy_of_answers.show.hint_logged_in", email: logged_in_email))
+      expect(rendered).to have_text(I18n.t("forms.copy_of_answers.show.hint_logged_in", email: logged_in_email))
     end
   end
 
@@ -74,9 +74,9 @@ describe "forms/copy_of_answers/show.html.erb" do
     end
 
     it "displays the error message" do
-      expect(rendered).to have_content("Select")
-      expect(rendered).to have_content("Yes")
-      expect(rendered).to have_content("copy of your answers")
+      expect(rendered).to have_text("Select")
+      expect(rendered).to have_text("Yes")
+      expect(rendered).to have_text("copy of your answers")
     end
   end
 end

@@ -5,7 +5,7 @@ RSpec.describe Api::V3::FormDocumentRepository do
 
   let(:form_id) { "1" }
   let(:api_v3_response_data) { JSON.load_file("spec/fixtures/all_question_types_form.json") }
-  let(:api_v3_welsh_response_data) { api_v3_response_data.merge(name: "Welsh form", language: "cy") }
+  let(:api_v3_welsh_response_data) { api_v3_response_data.merge("name" => "Welsh form", "language" => "cy") }
 
   describe ".find_by_tag" do
     let(:form_id) { "1" }

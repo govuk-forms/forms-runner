@@ -59,14 +59,14 @@ RSpec.describe CheckYourAnswersComponent::View, type: :component do
     let(:question) { build :text, :with_long_text, question_text: "Do you want to remain anonymous?" }
 
     it "displays the summary list full width" do
-      expect(page).not_to have_css(".govuk-grid-column-two-thirds-from-desktop .govuk-summary-list")
+      expect(page).to have_no_css(".govuk-grid-column-two-thirds-from-desktop .govuk-summary-list")
       expect(page).to have_css(".govuk-grid-column-full .govuk-summary-list")
     end
   end
 
   context "when there is no long_text text question" do
     it "displays the summary list at two-thirds width" do
-      expect(page).not_to have_css(".govuk-grid-column-full .govuk-summary-list")
+      expect(page).to have_no_css(".govuk-grid-column-full .govuk-summary-list")
       expect(page).to have_css(".govuk-grid-column-two-thirds-from-desktop .govuk-summary-list")
     end
   end
@@ -102,7 +102,7 @@ RSpec.describe CheckYourAnswersComponent::View, type: :component do
     context "when 'None of the above' is not selected" do
       it "does not display the 'None of the above' question in the answers" do
         expect(page).to have_css(".govuk-summary-list__key", text: question_text)
-        expect(page).not_to have_css(".govuk-summary-list__key", text: none_of_the_above_question_text)
+        expect(page).to have_no_css(".govuk-summary-list__key", text: none_of_the_above_question_text)
       end
     end
 
