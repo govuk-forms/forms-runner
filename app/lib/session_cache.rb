@@ -1,7 +1,6 @@
 require "active_support/cache/redis_cache_store"
 
-# The Redis cache that ActionDispatch::Session::CacheStore keeps form fillers'
-# sessions in.
+# The Redis cache that SessionCacheStore keeps form fillers' sessions in.
 #
 # If Redis is unavailable, reads miss and writes are dropped, so the form
 # filler gets a new, empty session. RedisCacheStore's default error handler
