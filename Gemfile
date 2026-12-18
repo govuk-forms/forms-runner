@@ -19,7 +19,6 @@ gem "govuk_notify_rails"
 
 # Use Redis for session storage
 gem "redis"
-gem "redis-session-store"
 
 # redis-session-store doesn't work with json >= 3
 override "json", version: "< 3"
