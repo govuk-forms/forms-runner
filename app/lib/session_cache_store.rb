@@ -14,6 +14,15 @@ class SessionCacheStore < ActionDispatch::Session::CacheStore
     super(req, sid)
   end
 
+  # Returning false stops Rack replacing the cookie, so the form filler gets their
+  # answers back once we can connect to Redis again. It also means that signing
+  # out in the meantime doesn't end the session.
+  def write_session(req, sid, session, options)
+    super
+  rescue SessionCache::NotSavedError
+    false
+  end
+
 private
 
   # Leaves out CacheStore's "_session_id:" prefix, to keep redis-session-store's

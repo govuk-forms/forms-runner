@@ -22,4 +22,18 @@ RSpec.describe SessionCacheStore do
       expect(JSON.parse(response.body)).to eq("answers" => answers, "authenticated_at" => 1_766_000_000)
     end
   end
+
+  context "when Redis cannot be reached" do
+    let(:cache) { SessionCache.new(url: "redis://localhost:1/0") }
+
+    it "leaves the session cookie as it was" do
+      allow(Rails.logger).to receive(:warn)
+      allow(Sentry).to receive(:capture_exception)
+
+      response = make_request("/save", session_id: SecureRandom.hex(16))
+
+      expect(response.status).to eq 200
+      expect(response.headers["set-cookie"]).to be_nil
+    end
+  end
 end

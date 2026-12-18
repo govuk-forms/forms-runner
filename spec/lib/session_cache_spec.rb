@@ -66,4 +66,30 @@ RSpec.describe SessionCache do
 
     expect(JSON.parse(response.body)).to eq({})
   end
+
+  it "fails the request if reading the session times out" do
+    make_redis_fail(:get)
+
+    expect { make_request("/", session_id: SecureRandom.hex(16)) }.to raise_error(Redis::TimeoutError)
+  end
+
+  it "fails the request if saving the session times out" do
+    make_redis_fail(:set)
+
+    expect { make_request("/save") }.to raise_error(Redis::TimeoutError)
+  end
+
+  context "when Redis cannot be reached" do
+    let(:cache) { described_class.new(url: "redis://localhost:1/0") }
+
+    it "logs the error and reports it to Sentry" do
+      allow(Rails.logger).to receive(:warn)
+      allow(Sentry).to receive(:capture_exception)
+
+      make_request("/save")
+
+      expect(Rails.logger).to have_received(:warn).with("Unable to connect to Redis session store", hash_including(exception: "Redis::CannotConnectError")).at_least(:once)
+      expect(Sentry).to have_received(:capture_exception).with(an_instance_of(Redis::CannotConnectError)).at_least(:once)
+    end
+  end
 end
