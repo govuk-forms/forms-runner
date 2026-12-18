@@ -1,7 +1,19 @@
 require "action_dispatch/middleware/session/cache_store"
 
-# Rails' CacheStore, with the Redis keys of redis-session-store.
+# Rails' CacheStore, with the Redis keys and safeguards of redis-session-store.
 class SessionCacheStore < ActionDispatch::Session::CacheStore
+  PRIVATE_SESSION_ID = /\A\d+::/
+
+  # Sessions are stored under a private id, which contains a hash of the id in the
+  # cookie. CacheStore also accepts a private id as the cookie, and we log the hash
+  # as session_id_hash, so without this check our logs could be used to take over
+  # a session.
+  def find_session(req, sid)
+    sid = nil if sid && PRIVATE_SESSION_ID.match?(sid.public_id)
+
+    super(req, sid)
+  end
+
 private
 
   # Leaves out CacheStore's "_session_id:" prefix, to keep redis-session-store's
