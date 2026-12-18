@@ -411,8 +411,11 @@ cy:
         remove: Dileu
       show:
         heading:
+          few: Rydych wedi ychwanegu %{count} ateb
+          many: Rydych wedi ychwanegu %{count} ateb
           one: Rydych chi wedi ychwanegu un ateb
           other: Rydych wedi ychwanegu %{count} ateb
+          two: Rydych wedi ychwanegu %{count} ateb
           zero: Nid ydych wedi ychwanegu unrhyw atebion
         max_answers: Ni allwch ychwanegu ateb arall i’r cwestiwn hwn gan eich bod wedi rhoi’r uchafswm o %{max_answers}
         radios_legend: Ydych chi angen ychwanegu ateb arall?
