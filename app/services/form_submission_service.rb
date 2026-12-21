@@ -1,4 +1,6 @@
 class FormSubmissionService
+  MAX_REGENERATE_REFERENCE_ATTEMPTS = 3
+
   include RedactionUtils
 
   class ConfirmationEmailToAddressError < StandardError; end
@@ -15,9 +17,8 @@ class FormSubmissionService
     @email_confirmation_input = email_confirmation_input
     @mode = mode
     @timestamp = submission_timestamp
-    @submission_reference = current_context.generate_submission_reference
 
-    CurrentRequestLoggingAttributes.submission_reference = submission_reference
+    generate_submission_reference
   end
 
   def submit
@@ -31,17 +32,40 @@ class FormSubmissionService
     submission = build_submission
     report_missing_submission_uuid if submission.submission_uuid.blank?
 
+    regenerate_reference_attempts = 0
     begin
       Submission.transaction(requires_new: true) do
         submission.save!
         enqueue_deliveries(submission)
         delete_saved_progress
       end
-    rescue ActiveRecord::RecordNotUnique
+    rescue ActiveRecord::RecordNotUnique => e
       existing_submission = find_identical_submission(submission)
-      raise if existing_submission.nil?
 
-      return handle_duplicate_submission(existing_submission, submission)
+      case e.cause.result.error_field(PG::Result::PG_DIAG_CONSTRAINT_NAME)
+      when "index_submissions_on_submission_uuid"
+        raise if existing_submission.nil?
+
+        return ignore_duplicate_submission(existing_submission, submission)
+      when "index_submissions_on_reference"
+        return ignore_duplicate_submission(existing_submission, submission) if existing_submission
+
+        raise if regenerate_reference_attempts >= MAX_REGENERATE_REFERENCE_ATTEMPTS
+
+        regenerate_reference_attempts += 1
+        duplicate_submission_reference = submission_reference
+        generate_submission_reference
+        submission.reference = submission_reference
+
+        Rails.logger.info(
+          "Re-generated reference because another submission with the same reference already exists",
+          { duplicate_submission_reference: },
+        )
+
+        retry
+      else
+        raise
+      end
     end
 
     Metrics.record_submission(form_id: form.id, form_name: form.name, mode:)
@@ -160,6 +184,12 @@ private
     )
   end
 
+  def generate_submission_reference
+    @submission_reference = current_context.generate_submission_reference
+
+    CurrentRequestLoggingAttributes.submission_reference = submission_reference
+  end
+
   # We still save the submission so the user isn't affected. Once we're confident this never happens we can require
   # a submission_uuid instead.
   def report_missing_submission_uuid
@@ -179,12 +209,18 @@ private
     existing_submission if identical
   end
 
-  def handle_duplicate_submission(existing_submission, submission)
-    @submission_reference = existing_submission.reference
-    current_context.set_submission_reference(submission_reference)
-    CurrentRequestLoggingAttributes.submission_reference = submission_reference
+  def ignore_duplicate_submission(existing_submission, submission)
+    if @submission_reference == existing_submission.reference
+      duplicates = "reference, submission_uuid and answers"
+    else
+      @submission_reference = existing_submission.reference
+      current_context.set_submission_reference(submission_reference)
+      CurrentRequestLoggingAttributes.submission_reference = submission_reference
 
-    Rails.logger.info("Ignored duplicate submission request because a submission with the same submission_uuid and answers already exists",
+      duplicates = "submission_uuid and answers"
+    end
+
+    Rails.logger.info("Ignored duplicate submission request because a submission with the same #{duplicates} already exists",
                       { duplicate_submission_reference: submission.reference })
     nil
   end
