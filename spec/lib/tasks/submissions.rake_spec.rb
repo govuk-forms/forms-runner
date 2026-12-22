@@ -444,12 +444,13 @@ RSpec.describe "submissions.rake", type: :task do
     let(:s3_delivery_configuration) { build(:delivery_configuration, :immediate_s3, formats: %w[csv json], s3_bucket_region: "eu-west-1") }
     let(:webhook_delivery_configuration) { build(:delivery_configuration, delivery_method: "webhook", delivery_schedule: "immediate", formats: %w[json], webhook_url: "https://example.com/new-webhook") }
     let(:draft_delivery_configuration) { build(:delivery_configuration, :immediate_email, formats: %w[json], submission_email: "newsubmissions@example.gov.uk") }
+    let(:daily_email_delivery_configuration) { build(:delivery_configuration, :daily_email, formats: %w[csv json], submission_email: "newsubmissions@example.gov.uk") }
     let(:current_delivery_configurations) do
       [
         email_delivery_configuration,
         s3_delivery_configuration,
         webhook_delivery_configuration,
-        build(:delivery_configuration, :daily_email),
+        daily_email_delivery_configuration,
       ]
     end
     let(:draft_delivery_configurations) do
@@ -573,13 +574,33 @@ RSpec.describe "submissions.rake", type: :task do
     context "when the delivery is a batch delivery" do
       let!(:delivery) { create :delivery, :daily_scheduled_delivery, :failed, submissions: [submission] }
 
-      it "aborts without enqueuing a job" do
+      it "only enqueues a job to send the batch email for the given delivery" do
         expect {
-          expect {
-            task.invoke(delivery.id.to_s, dry_run)
-          }.to raise_error(SystemExit)
-            .and output("Delivery with ID #{delivery.id} is a daily delivery, only immediate deliveries can be retried\n").to_stderr
-        }.not_to have_enqueued_job
+          task.invoke(delivery_id, dry_run)
+        }.to have_enqueued_job.exactly(:once)
+         .and have_enqueued_job(SendSubmissionBatchJob)
+         .with(delivery:)
+      end
+
+      it "uses the latest delivery configuration for the form" do
+        expect {
+          task.invoke(delivery_id, dry_run)
+        }.to have_enqueued_job(SendSubmissionBatchJob)
+         .with(
+           delivery: an_object_having_attributes(
+             formats: daily_email_delivery_configuration.formats,
+             submission_email: daily_email_delivery_configuration.submission_email,
+           ),
+         )
+      end
+
+      it "updates the delivery record with the latest delivery configuration" do
+        expect {
+          task.invoke(delivery_id, dry_run)
+          delivery.reload
+        }.to change(delivery, :submission_email).to(daily_email_delivery_configuration.submission_email)
+         .and change(delivery, :formats).to(daily_email_delivery_configuration.formats)
+         .and not_change(delivery, :delivery_method).from("email")
       end
     end
 
@@ -594,7 +615,14 @@ RSpec.describe "submissions.rake", type: :task do
 
       it "logs the delivery that would be retried" do
         allow(Rails.logger).to receive(:info)
-        expect(Rails.logger).to receive(:info).with("Would retry email delivery with delivery_id: #{delivery.id} and status: failed for submission with reference: submission-reference and mode: form for form with ID: 1 with current form delivery configuration")
+        expect(Rails.logger).to receive(:info).with <<~LOG
+          Found delivery #{delivery.id}:
+          Delivery #{delivery.id} immediate email failed
+            Form 1
+            Submission mode: form
+            Submissions:
+            - submission-reference
+        LOG
 
         task.invoke(delivery_id, dry_run)
       end
