@@ -17,7 +17,7 @@ workflows:
     '.github/workflows/test.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
-        - 'ruby/setup-ruby@v1.348.0'
+        - 'ruby/setup-ruby@v1.349.0'
     '.github/workflows/trello_poster.yml': []
 dependencies:
     'actions/checkout@v7.0.1':
@@ -40,8 +40,8 @@ dependencies:
         commit: 'sha1-dfe3c3f87815947d99a8997f908cb6525fc44e9e'
         owner_id: 761456
         repo_id: 258271226
-    'ruby/setup-ruby@v1.348.0':
-        ref: 'v1.348.0'
-        commit: 'sha1-7eaac3fe3108dfb746bef3a3c1a21344d57923c7'
+    'ruby/setup-ruby@v1.349.0':
+        ref: 'v1.349.0'
+        commit: 'sha1-d04e0ade5751d863a3a446549819cebffb0a6973'
         owner_id: 210414
         repo_id: 231208785
