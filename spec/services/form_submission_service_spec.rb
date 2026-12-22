@@ -331,6 +331,188 @@ RSpec.describe FormSubmissionService, :capture_logging do
       end
     end
 
+    context "when a submission with the same reference already exists" do
+      let(:references) { %w[EXISTING NEWREF] }
+
+      let(:existing_reference) { references.first }
+      let(:existing_submission_uuid) { SecureRandom.uuid }
+      let(:existing_answers) { { "1" => { selection: "Option 2" } } }
+      let(:existing_form_id) { 2 }
+      let(:existing_mode) { "form" }
+      let!(:existing_submission) do
+        create(
+          :submission,
+          reference: existing_reference,
+          submission_uuid: existing_submission_uuid,
+          form_id: existing_form_id,
+          mode: existing_mode,
+          answers: existing_answers,
+        )
+      end
+
+      before do
+        allow(current_context).to receive(:generate_submission_reference).and_return(*references)
+        allow(current_context).to receive(:set_submission_reference)
+      end
+
+      shared_examples "it ignores the submission" do
+        it "does not create another submission" do
+          expect { service.submit }.not_to change(Submission, :count)
+        end
+
+        it "does not enqueue any jobs" do
+          service.submit
+
+          expect(enqueued_jobs).to be_empty
+        end
+
+        it "does not record a submission metric" do
+          allow(Metrics).to receive(:record_submission)
+
+          service.submit
+
+          expect(Metrics).not_to have_received(:record_submission)
+        end
+
+        it "logs that the duplicate submission was ignored" do
+          service.submit
+
+          expect(log_lines).to include(
+            hash_including(
+              "message" => "Ignored duplicate submission request because a submission with the same reference, submission_uuid and answers already exists",
+              "duplicate_submission_reference" => existing_reference,
+            ),
+          )
+        end
+
+        it "sets the existing submission reference in the logging context" do
+          service.submit
+
+          expect(CurrentRequestLoggingAttributes.submission_reference).to eq existing_reference
+        end
+
+        it "does not change the existing submission" do
+          expect { service.submit }.not_to(change { existing_submission.reload.attributes })
+        end
+      end
+
+      shared_examples "it generates a new reference" do
+        it "generates a new reference" do
+          expect { service.submit }.not_to raise_error
+
+          expect(current_context).to have_received(:generate_submission_reference).twice
+        end
+
+        it "sets the new submission reference in the logging context" do
+          service.submit
+
+          expect(CurrentRequestLoggingAttributes.submission_reference).to eq references.last
+        end
+
+        it "logs that there was a clash" do
+          service.submit
+
+          expect(log_lines).to include(
+            hash_including(
+              "message" => "Re-generated reference because another submission with the same reference already exists",
+              "duplicate_submission_reference" => existing_reference,
+            ),
+          )
+        end
+
+        it "saves the submission data" do
+          freeze_time do
+            expect { service.submit }
+              .to change(Submission, :count).by(1)
+
+            expect(Submission.last).to have_attributes(
+              answers: answers.deep_stringify_keys,
+              form_document: document_json,
+              form_id: form.id,
+              form_version:,
+              mode: mode.to_s,
+              reference: references.last,
+              submission_locale: "en",
+              welsh_form_document: nil,
+            )
+          end
+        end
+
+        it "creates a delivery record for the submission" do
+          expect { service.submit }
+            .to change(Delivery, :count).by(1)
+
+          delivery = Submission.last.deliveries.sole
+          expect(delivery).to have_attributes(
+            delivery_method: "email",
+            delivery_reference: nil,
+            delivery_schedule: "immediate",
+            formats: [],
+            last_attempt_at: nil,
+          )
+        end
+
+        it "enqueues a job to send the submission" do
+          expect { service.submit }
+            .to have_enqueued_job.on_queue("submissions")
+        end
+
+        it "records a submission count metric" do
+          expect(Metrics)
+            .to receive(:record_submission)
+            .with(
+              form_id: form.id,
+              form_name: form.name,
+              mode:,
+            )
+
+          service.submit
+        end
+
+        it "does not change the existing submission" do
+          expect { service.submit }.not_to(change { existing_submission.reload.attributes })
+        end
+      end
+
+      context "and it is a duplicate of the same form submission" do
+        let(:existing_answers) { answers }
+        let(:existing_form_id) { form.id }
+        let(:existing_mode) { mode.to_s }
+        let(:existing_submission_uuid) { submission_uuid }
+
+        include_examples "it ignores the submission"
+      end
+
+      context "and it has different submission_uuid and answers" do
+        let(:existing_answers) { { "1" => { selection: "Option 2" } } }
+
+        include_examples "it generates a new reference"
+      end
+
+      context "and it is for a different form" do
+        let(:existing_form_id) { 2 }
+
+        include_examples "it generates a new reference"
+      end
+
+      context "and it is for a different mode" do
+        let(:existing_mode) { "preview-draft" }
+
+        include_examples "it generates a new reference"
+      end
+
+      context "when the random number generator is broken" do
+        let(:references) { %w[EXISTING] }
+
+        it "does not create an infinite loop" do
+          expect { service.submit }
+            .to raise_error(ActiveRecord::RecordNotUnique)
+
+          expect(current_context).to have_received(:generate_submission_reference).at_most(4).times
+        end
+      end
+    end
+
     it "includes the submission reference in the logging context" do
       service.submit
       expect(log_line["submission_reference"]).to eq(reference)
