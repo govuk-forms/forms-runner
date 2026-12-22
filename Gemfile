@@ -75,7 +75,7 @@ gem "opentelemetry-sdk", "~> 1.14"
 
 # For AWS interactions
 gem "aws-sdk-cloudwatch"
-gem "aws-sdk-codepipeline", "~> 1.133"
+gem "aws-sdk-codepipeline", "~> 1.134"
 gem "aws-sdk-kms"
 gem "aws-sdk-s3"
 gem "aws-sdk-sesv2"
