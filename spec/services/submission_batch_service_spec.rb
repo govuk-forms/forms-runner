@@ -1,12 +1,12 @@
 require "rails_helper"
 
 RSpec.describe SubmissionBatchService do
-  let(:service) { described_class.new(submissions_query:, form:, mode:) }
+  let(:service) { described_class.new(delivery:, form:, mode:) }
   let(:form) { build(:form, submission_email:) }
   let(:form_document) { build(:form_document, :with_steps, form_id: form.id) }
   let(:submission_email) { "submit@email.gov.uk" }
   let(:mode) { instance_double(Mode, preview?: false) }
-  let(:submissions_query) { Submission.all }
+  let(:delivery) { build(:delivery, submissions: Submission.all, submission_email:) }
 
   describe "#send_daily_batch" do
     let(:date) { Date.new(2024, 6, 1) }
@@ -33,6 +33,7 @@ RSpec.describe SubmissionBatchService do
       it "calls the SubmissionBatchMailer to send the email with the generated file" do
         expect(SubmissionBatchMailer).to receive(:daily_submission_batch_email)
                                                  .with(
+                                                   delivery:,
                                                    form:,
                                                    date:,
                                                    mode:,
@@ -58,6 +59,7 @@ RSpec.describe SubmissionBatchService do
       it "calls the SubmissionBatchMailer to send the email with the generated files" do
         expect(SubmissionBatchMailer).to receive(:daily_submission_batch_email)
                                                  .with(
+                                                   delivery:,
                                                    form:,
                                                    date:,
                                                    mode:,
@@ -95,6 +97,7 @@ RSpec.describe SubmissionBatchService do
       it "calls the SubmissionBatchMailer to send the email with the generated file" do
         expect(SubmissionBatchMailer).to receive(:weekly_submission_batch_email)
                                                  .with(
+                                                   delivery:,
                                                    form:,
                                                    begin_date:,
                                                    end_date:,
@@ -121,6 +124,7 @@ RSpec.describe SubmissionBatchService do
       it "calls the SubmissionBatchMailer to send the email with the generated files" do
         expect(SubmissionBatchMailer).to receive(:weekly_submission_batch_email)
                                                  .with(
+                                                   delivery:,
                                                    form:,
                                                    begin_date:,
                                                    end_date:,

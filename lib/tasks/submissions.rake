@@ -257,22 +257,31 @@ namespace :submissions do
 
     delivery = Delivery.find_by(id: delivery_id)
     abort "Delivery with ID #{delivery_id} not found" if delivery.nil?
-    abort "Delivery with ID #{delivery_id} is a #{delivery.delivery_schedule} delivery, only immediate deliveries can be retried" unless delivery.immediate?
 
-    submission = delivery.submissions.sole
+    # immediate deliveries will have only one submission
+    # batch deliveries can have multiple submissions but all will have the same form and mode
+    submission = delivery.submissions.first
     mode = Mode.new(submission.mode)
     form_id = submission.form_id
 
     delivery_configurations = Api::DeliveryConfigurationResource.from_form(form_id, draft: mode.preview_draft?)
-    delivery_configuration = delivery_configurations.filter { |c| c.delivery_schedule == "immediate" && c.delivery_method == delivery.delivery_method }.sole
+    delivery_configuration = delivery_configurations.filter { |c| c.delivery_schedule == delivery.delivery_schedule && c.delivery_method == delivery.delivery_method }.sole
 
-    delivery_description = "#{delivery.delivery_method} delivery with delivery_id: #{delivery.id} and status: #{delivery.status} for submission with reference: #{submission.reference} and mode: #{mode} for form with ID: #{form_id}"
+    Rails.logger.info <<~LOG
+      Found delivery #{delivery.id}:
+      Delivery #{delivery.id} #{delivery.delivery_schedule} #{delivery.delivery_method} #{delivery.status}
+        Form #{form_id}
+        Submission mode: #{mode}
+        Submissions:
+      #{delivery.submissions.map { "  - #{submission.reference}" }.join("\n")}
+    LOG
+
     configuration_description = "current #{mode} delivery configuration"
 
     if dry_run
-      Rails.logger.info "Would retry #{delivery_description} with #{configuration_description}"
+      Rails.logger.info "Would retry delivery #{delivery.id} with #{configuration_description}"
     else
-      Rails.logger.info "Retrying #{delivery_description} with #{configuration_description}"
+      Rails.logger.info "Retrying delivery #{delivery.id} with #{configuration_description}"
       method_attrs = case delivery_configuration.delivery_method.to_sym
                      when :email
                        {
@@ -297,7 +306,11 @@ namespace :submissions do
         **method_attrs,
       )
 
-      immediate_delivery_job_class(delivery).perform_later(delivery)
+      if delivery.immediate?
+        immediate_delivery_job_class(delivery).perform_later(delivery)
+      else
+        SendSubmissionBatchJob.perform_later(delivery:)
+      end
     end
   end
 
