@@ -1,6 +1,7 @@
 require "rails_helper"
 
 describe SubmissionBatchMailer, type: :mailer do
+  let(:delivery) { nil }
   let(:form) { build(:form, submission_email: submission_email_address) }
   let(:submission_email_address) { "submission@email.gov.uk" }
   let(:mode) { Mode.new("form") }
@@ -129,12 +130,21 @@ describe SubmissionBatchMailer, type: :mailer do
   end
 
   describe "#daily_submission_batch_email" do
-    subject(:mail) { described_class.daily_submission_batch_email(form:, date:, mode:, files:) }
+    subject(:mail) { described_class.daily_submission_batch_email(delivery:, form:, date:, mode:, files:) }
 
     let(:date) { Date.new(2024, 6, 1) }
 
     it "sends an email to the form's submission email address" do
       expect(mail.to).to eq([submission_email_address])
+    end
+
+    context "when given a delivery record with a submission email" do
+      let(:delivery) { build :delivery, submission_email: new_submission_email }
+      let(:new_submission_email) { "new-submissions@test.gov.uk" }
+
+      it "sends an email to the delivery configurations's submission email address" do
+        expect(mail.to).to eq([new_submission_email])
+      end
     end
 
     describe "subject" do
@@ -183,13 +193,22 @@ describe SubmissionBatchMailer, type: :mailer do
   end
 
   describe "#weekly_submission_batch_email" do
-    subject(:mail) { described_class.weekly_submission_batch_email(form:, begin_date:, end_date:, mode:, files:) }
+    subject(:mail) { described_class.weekly_submission_batch_email(delivery:, form:, begin_date:, end_date:, mode:, files:) }
 
     let(:begin_date) { Date.new(2025, 3, 9) }
     let(:end_date) { Date.new(2025, 3, 15) }
 
     it "sends an email to the form's submission email address" do
       expect(mail.to).to eq([submission_email_address])
+    end
+
+    context "when given a delivery record with a submission email" do
+      let(:delivery) { build :delivery, submission_email: new_submission_email }
+      let(:new_submission_email) { "new-submissions@test.gov.uk" }
+
+      it "sends an email to the delivery configurations's submission email address" do
+        expect(mail.to).to eq([new_submission_email])
+      end
     end
 
     describe "subject" do
