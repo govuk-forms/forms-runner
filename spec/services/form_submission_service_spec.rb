@@ -363,7 +363,7 @@ RSpec.describe FormSubmissionService, :capture_logging do
     describe "submitting the form to the processing team" do
       context "when the submission type is webhook" do
         let(:delivery_configurations) do
-          [build(:delivery_configuration, delivery_method: "webhook", delivery_schedule: "immediate", formats: %w[json], webhook_url: "https://example.com/webhook")]
+          [build(:delivery_configuration, delivery_method: "webhook", delivery_schedule: "immediate", formats: %w[json], webhook_url: "https://example.com/webhook", webhook_endpoint_id: "webhook_7b7a3f5e2c1d4e8f9a6b0c3d2e1f4a5b", webhook_signing_secret_version: 2)]
         end
 
         it "enqueues a job to send the submission to the webhook" do
@@ -372,7 +372,7 @@ RSpec.describe FormSubmissionService, :capture_logging do
           end
         end
 
-        it "saves the webhook URL on the delivery" do
+        it "saves the webhook URL and signing secret fields on the delivery" do
           service.submit
 
           expect(Submission.last.deliveries.sole).to have_attributes(
@@ -380,6 +380,8 @@ RSpec.describe FormSubmissionService, :capture_logging do
             delivery_schedule: "immediate",
             formats: %w[json],
             webhook_url: "https://example.com/webhook",
+            webhook_endpoint_id: "webhook_7b7a3f5e2c1d4e8f9a6b0c3d2e1f4a5b",
+            webhook_signing_secret_version: 2,
           )
         end
 
