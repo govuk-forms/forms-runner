@@ -26,6 +26,8 @@ FactoryBot.define do
 
       delivery_method { "webhook" }
       webhook_url { Faker::Internet.url(scheme: "https") }
+      webhook_endpoint_id { "webhook_#{SecureRandom.uuid.delete('-')}" }
+      webhook_signing_secret_version { 1 }
       delivery_reference { "msg_#{SecureRandom.uuid}" }
     end
 
