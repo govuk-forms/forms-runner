@@ -53,6 +53,8 @@ aws:
   submission_email_bounces_and_complaints_sqs_queue_name: changeme
   submission_email_deliveries_sqs_queue_name: changeme
   confirmation_email_bounces_and_complaints_sqs_queue_name: changeme
+  # ID or ARN of the KMS HMAC key that webhook signing secrets are generated from
+  webhook_signing_kms_key_id: changeme
 
 ses_submission_email:
   from_email_address: changeme
