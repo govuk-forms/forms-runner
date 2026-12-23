@@ -9,7 +9,7 @@ class WebhookSubmissionService
     raise StandardError, "Webhook URL is not set" if @webhook_url.blank?
     raise StandardError, "Unsupported submission format: #{@delivery.formats.inspect}" unless @delivery.formats == %w[json]
 
-    response = WebhookClient.new(url: @webhook_url).post(
+    response = WebhookClient.new(url: @webhook_url, signing_secret:).post(
       body: generate_payload,
       message_id: @delivery.delivery_reference,
     )
@@ -24,6 +24,13 @@ class WebhookSubmissionService
   end
 
 private
+
+  def signing_secret
+    WebhookSigningSecretService.new(
+      endpoint_id: @delivery.webhook_endpoint_id,
+      version: @delivery.webhook_signing_secret_version,
+    ).signing_secret
+  end
 
   def generate_payload
     {
