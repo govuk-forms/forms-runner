@@ -1263,6 +1263,15 @@ RSpec.describe Forms::StepController, :capture_logging, type: :request do
         expect(back_link_href).to eq form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2)
       end
 
+      it "keeps changing_existing_answer in the back link when changing an answer" do
+        post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id), params: { question: { text: "answer 1" } }
+        post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2, changing_existing_answer: true), params: { question: { text: "answer 2" }, save_and_exit: "true" }
+        follow_redirect!
+
+        back_link_href = Capybara.string(response.body).find("a.govuk-back-link")[:href]
+        expect(back_link_href).to eq form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2, changing_existing_answer: true)
+      end
+
       context "when no answer is given" do
         before do
           post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id), params: { question: { text: "" }, save_and_exit: "true" }
