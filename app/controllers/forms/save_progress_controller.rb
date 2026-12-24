@@ -82,6 +82,7 @@ module Forms
     def back_link
       back_link_params = session[:save_progress_back_link]
       return continue_path if back_link_params.blank?
+      return back_link_params if back_link_params.is_a?(String)
 
       url_for(back_link_params.symbolize_keys.merge(only_path: true))
     end
