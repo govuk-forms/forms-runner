@@ -84,7 +84,14 @@ module Forms
       return continue_path if back_link_params.blank?
       return back_link_params if back_link_params.is_a?(String)
 
-      url_for(back_link_params.symbolize_keys.merge(only_path: true))
+      back_link_params = back_link_params.symbolize_keys
+      return continue_path unless back_link_for_current_form?(back_link_params)
+
+      url_for(back_link_params.merge(only_path: true))
+    end
+
+    def back_link_for_current_form?(back_link_params)
+      back_link_params[:form_id].to_s == current_context.form.id.to_s && back_link_params[:mode].to_s == mode.to_s
     end
 
     def render_already_saved(saved, status: :ok)
