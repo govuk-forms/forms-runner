@@ -134,7 +134,7 @@ module Forms
     end
 
     def redirect_to_save_progress
-      session[:save_progress_back_link] = request.path
+      session[:save_progress_back_link] = request.path_parameters.except(:locale)
       redirect_to save_progress_path(@form.id, @form.form_slug)
     end
 

@@ -129,6 +129,23 @@ RSpec.describe Forms::SaveProgressController, type: :request do
           expect(back_link_href).to eq add_another_answer_path(form_id: form.form_id, form_slug: form.form_slug, step_slug: 1, mode:)
         end
       end
+
+      context "when the user switches to Welsh after using save and exit" do
+        let(:available_languages) { %w[en cy] }
+
+        before do
+          ActiveResource::HttpMock.respond_to(false) do |mock|
+            mock.get "/api/v2/forms/#{form.form_id}/draft?language=cy", req_headers, form.to_json, 200
+          end
+        end
+
+        it "has a back link to the page where save and exit was used in Welsh" do
+          post save_form_step_path(mode:, form_id: form.form_id, form_slug: form.form_slug, step_slug: 1), params: { question: { text: "answer 1" }, save_and_exit: "true" }
+          get save_progress_path(mode:, form_id: form.form_id, form_slug: form.form_slug, locale: "cy")
+
+          expect(back_link_href).to eq form_step_path(form.form_id, form.form_slug, 1, mode:, locale: "cy")
+        end
+      end
     end
 
     context "when the user is signed in to GOV.UK One Login" do

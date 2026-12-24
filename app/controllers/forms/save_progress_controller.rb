@@ -80,7 +80,10 @@ module Forms
   private
 
     def back_link
-      session[:save_progress_back_link] || continue_path
+      back_link_params = session[:save_progress_back_link]
+      return continue_path if back_link_params.blank?
+
+      url_for(back_link_params.symbolize_keys.merge(only_path: true))
     end
 
     def render_already_saved(saved, status: :ok)
