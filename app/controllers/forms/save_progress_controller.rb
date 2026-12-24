@@ -5,7 +5,7 @@ module Forms
     before_action :redirect_if_save_and_return_disabled
 
     def new
-      @back_link = continue_path
+      @back_link = back_link
 
       return render_signed_in if auth_service.logged_in?
 
@@ -15,7 +15,7 @@ module Forms
     def sign_in_again
       return redirect_to(save_progress_path(current_context.form.id, current_context.form.form_slug)) if auth_service.logged_in?
 
-      @back_link = continue_path
+      @back_link = back_link
       @sign_in_again = true
       store_save_progress_return_params
       render :new
@@ -79,8 +79,23 @@ module Forms
 
   private
 
+    def back_link
+      back_link_params = session[:save_progress_back_link]
+      return continue_path if back_link_params.blank?
+      return back_link_params if back_link_params.is_a?(String)
+
+      back_link_params = back_link_params.symbolize_keys
+      return continue_path unless back_link_for_current_form?(back_link_params)
+
+      url_for(back_link_params.merge(only_path: true))
+    end
+
+    def back_link_for_current_form?(back_link_params)
+      back_link_params[:form_id].to_s == current_context.form.id.to_s && back_link_params[:mode].to_s == mode.to_s
+    end
+
     def render_already_saved(saved, status: :ok)
-      @back_link = continue_path
+      @back_link = back_link
       @already_saved_input ||= AlreadySavedInput.new
       @last_saved_at = saved.updated_at
       render :already_saved, status:
@@ -112,7 +127,7 @@ module Forms
     end
 
     def render_signed_in(status: :ok)
-      @back_link = continue_path
+      @back_link = back_link
       @one_login_email = auth_service.email
       @continue_with_one_login_input ||= ContinueWithOneLoginInput.new
       render :signed_in, status:

@@ -1216,6 +1216,62 @@ RSpec.describe Forms::StepController, :capture_logging, type: :request do
         post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id), params: { question: { text: "answer text" }, save_and_exit: "true" }
       end
 
+      it "has a back link on the save progress page to the question that was saved" do
+        post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id), params: { question: { text: "answer 1" } }
+        post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2), params: { question: { text: "answer 2" }, save_and_exit: "true" }
+        follow_redirect!
+
+        back_link_href = Capybara.string(response.body).find("a.govuk-back-link")[:href]
+        expect(back_link_href).to eq form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2)
+      end
+
+      context "when the user is signed in to GOV.UK One Login" do
+        before do
+          allow_any_instance_of(AuthService).to receive(:logged_in?).and_return(true)
+        end
+
+        it "has a back link on the save progress page to the question that was saved" do
+          post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id), params: { question: { text: "answer 1" } }
+          post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2), params: { question: { text: "answer 2" }, save_and_exit: "true" }
+          follow_redirect!
+
+          back_link_href = Capybara.string(response.body).find("a.govuk-back-link")[:href]
+          expect(back_link_href).to eq form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2)
+        end
+      end
+
+      context "when save and exit is then used on the check your answers page" do
+        let(:send_copy_of_answers) { "disabled" }
+
+        it "has a back link on the save progress page to the check your answers page" do
+          post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id), params: { question: { text: "answer 1" }, save_and_exit: "true" }
+          post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2), params: { question: { text: "answer 2" } }
+          get check_your_answers_path(mode:, form_id: 2, form_slug: form_data.form_slug)
+          get save_progress_path(mode:, form_id: 2, form_slug: form_data.form_slug)
+
+          back_link_href = Capybara.string(response.body).find("a.govuk-back-link")[:href]
+          expect(back_link_href).to eq check_your_answers_path(mode:, form_id: 2, form_slug: form_data.form_slug)
+        end
+      end
+
+      it "has a back link on the save progress page to the question when no answer is given" do
+        post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id), params: { question: { text: "answer 1" }, save_and_exit: "true" }
+        post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2), params: { question: { text: "" }, save_and_exit: "true" }
+        follow_redirect!
+
+        back_link_href = Capybara.string(response.body).find("a.govuk-back-link")[:href]
+        expect(back_link_href).to eq form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2)
+      end
+
+      it "keeps changing_existing_answer in the back link when changing an answer" do
+        post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id), params: { question: { text: "answer 1" } }
+        post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2, changing_existing_answer: true), params: { question: { text: "answer 2" }, save_and_exit: "true" }
+        follow_redirect!
+
+        back_link_href = Capybara.string(response.body).find("a.govuk-back-link")[:href]
+        expect(back_link_href).to eq form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: 2, changing_existing_answer: true)
+      end
+
       context "when no answer is given" do
         before do
           post save_form_step_path(mode:, form_id: 2, form_slug: form_data.form_slug, step_slug: first_step_id), params: { question: { text: "" }, save_and_exit: "true" }
