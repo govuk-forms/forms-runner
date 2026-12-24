@@ -135,6 +135,7 @@ module Forms
 
     def redirect_to_save_progress
       session[:save_progress_back_link] = request.path_parameters.except(:locale)
+        .merge(request.query_parameters.slice("changing_existing_answer"))
       redirect_to save_progress_path(@form.id, @form.form_slug)
     end
 
