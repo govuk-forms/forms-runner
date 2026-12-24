@@ -5,7 +5,8 @@ RSpec.describe WebhookSubmissionService, :capture_logging do
 
   let(:submission) { build :submission, form_document:, created_at: timestamp, reference: submission_reference }
   let(:delivery) do
-    build :delivery, delivery_method: "webhook", formats:, webhook_url:, delivery_reference:
+    build :delivery, delivery_method: "webhook", formats:, webhook_url:, delivery_reference:,
+                     webhook_endpoint_id: "webhook_7b7a3f5e2c1d4e8f9a6b0c3d2e1f4a5b", webhook_signing_secret_version: 2
   end
   let(:form_document) { build :form_document, form_id: 42 }
   let(:submission_reference) { Faker::Alphanumeric.alphanumeric(number: 8).upcase }
@@ -19,18 +20,27 @@ RSpec.describe WebhookSubmissionService, :capture_logging do
   let(:question) { build :text, question_text: "What is the meaning of life?", text: "42" }
   let(:step) { build :step, question: }
   let(:webhook_client) { instance_double(WebhookClient, post: instance_double(Net::HTTPOK, code: "200")) }
+  let(:signing_secret) { "whsec_#{Base64.strict_encode64('k' * 32)}" }
+  let(:signing_secret_service) { instance_double(WebhookSigningSecretService, signing_secret:) }
 
   before do
     allow(Flow::Journey).to receive(:new).and_return(journey)
     allow(WebhookClient).to receive(:new).and_return(webhook_client)
+    allow(WebhookSigningSecretService).to receive(:new).and_return(signing_secret_service)
   end
 
   describe "#submit" do
     context "when the webhook request succeeds" do
-      it "creates a client for the webhook URL" do
+      it "creates a client for the webhook URL with its signing secret" do
         service.submit
 
-        expect(WebhookClient).to have_received(:new).with(url: webhook_url)
+        expect(WebhookClient).to have_received(:new).with(url: webhook_url, signing_secret:)
+      end
+
+      it "generates the signing secret from the delivery's endpoint ID and signing secret version" do
+        service.submit
+
+        expect(WebhookSigningSecretService).to have_received(:new).with(endpoint_id: "webhook_7b7a3f5e2c1d4e8f9a6b0c3d2e1f4a5b", version: 2)
       end
 
       it "posts the payload with the delivery reference as the message ID" do

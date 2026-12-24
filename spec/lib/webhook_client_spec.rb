@@ -1,9 +1,10 @@
 require "rails_helper"
 
 RSpec.describe WebhookClient do
-  subject(:client) { described_class.new(url:) }
+  subject(:client) { described_class.new(url:, signing_secret:) }
 
   let(:url) { "https://example.com/webhook" }
+  let(:signing_secret) { "whsec_#{Base64.strict_encode64('k' * 32)}" }
   let(:body) { { foo: "bar" }.to_json }
   let(:message_id) { "msg_#{SecureRandom.uuid}" }
   let(:resolved_ip_addresses) { %w[93.184.215.14] }
@@ -29,8 +30,39 @@ RSpec.describe WebhookClient do
               "Accept-Encoding" => "identity",
               "webhook-id" => message_id,
               "webhook-timestamp" => Time.current.to_i.to_s,
+              "webhook-signature" => /\Av1,[A-Za-z0-9+\/]{43}=\z/,
             },
           ).once
+        end
+      end
+
+      it "signs the message ID, timestamp and body with the signing secret" do
+        freeze_time do
+          client.post(body:, message_id:)
+
+          signed_content = "#{message_id}.#{Time.current.to_i}.#{body}"
+          expected_signature = "v1,#{Base64.strict_encode64(OpenSSL::HMAC.digest('SHA256', 'k' * 32, signed_content))}"
+          expect(WebMock).to have_requested(:post, url).with(headers: { "webhook-signature" => expected_signature })
+        end
+      end
+
+      # The example from the Standard Webhooks specification, so receivers can verify requests with its libraries
+      context "with the Standard Webhooks example" do
+        let(:signing_secret) { "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw" }
+        let(:message_id) { "msg_p5jXN8AQM9LWM0D4loKWxJek" }
+        let(:body) { '{"test": 2432232314}' }
+
+        it "sends the expected signature" do
+          travel_to Time.zone.at(1_614_265_330) do
+            client.post(body:, message_id:)
+          end
+
+          expect(WebMock).to have_requested(:post, url).with(
+            headers: {
+              "webhook-timestamp" => "1614265330",
+              "webhook-signature" => "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=",
+            },
+          )
         end
       end
 
@@ -219,6 +251,22 @@ RSpec.describe WebhookClient do
       it "raises a RequestError" do
         expect { client.post(body:, message_id:) }.to raise_error(WebhookClient::RequestError, /Webhook request failed: Errno::ECONNREFUSED/)
       end
+    end
+  end
+
+  context "when the signing secret doesn't start with whsec_" do
+    let(:signing_secret) { Base64.strict_encode64("k" * 32) }
+
+    it "raises an error" do
+      expect { client }.to raise_error(ArgumentError, "Signing secret must start with whsec_")
+    end
+  end
+
+  context "when the signing secret is missing" do
+    let(:signing_secret) { nil }
+
+    it "raises an error" do
+      expect { client }.to raise_error(ArgumentError, "Signing secret must start with whsec_")
     end
   end
 

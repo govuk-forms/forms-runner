@@ -442,7 +442,7 @@ RSpec.describe "submissions.rake", type: :task do
 
     let(:email_delivery_configuration) { build(:delivery_configuration, :immediate_email, formats: %w[csv json]) }
     let(:s3_delivery_configuration) { build(:delivery_configuration, :immediate_s3, formats: %w[csv json], s3_bucket_region: "eu-west-1") }
-    let(:webhook_delivery_configuration) { build(:delivery_configuration, delivery_method: "webhook", delivery_schedule: "immediate", formats: %w[json], webhook_url: "https://example.com/new-webhook") }
+    let(:webhook_delivery_configuration) { build(:delivery_configuration, delivery_method: "webhook", delivery_schedule: "immediate", formats: %w[json], webhook_url: "https://example.com/new-webhook", webhook_endpoint_id: "webhook_new", webhook_signing_secret_version: 2) }
     let(:draft_delivery_configuration) { build(:delivery_configuration, :immediate_email, formats: %w[json], submission_email: "newsubmissions@example.gov.uk") }
     let(:current_delivery_configurations) do
       [
@@ -537,7 +537,7 @@ RSpec.describe "submissions.rake", type: :task do
     end
 
     context "when the delivery is an immediate webhook delivery" do
-      let!(:delivery) { create :delivery, :failed, delivery_method: "webhook", formats: %w[csv], webhook_url: "https://example.com/old-webhook", submissions: [submission] }
+      let!(:delivery) { create :delivery, :failed, delivery_method: "webhook", formats: %w[csv], webhook_url: "https://example.com/old-webhook", webhook_endpoint_id: "webhook_old", webhook_signing_secret_version: 1, submissions: [submission] }
 
       it "only enqueues a job to send the submission to the webhook for the given delivery" do
         expect {
@@ -553,6 +553,8 @@ RSpec.describe "submissions.rake", type: :task do
           delivery.reload
         }.to change(delivery, :formats).to(webhook_delivery_configuration.formats)
          .and change(delivery, :webhook_url).to(webhook_delivery_configuration.webhook_url)
+         .and change(delivery, :webhook_endpoint_id).to("webhook_new")
+         .and change(delivery, :webhook_signing_secret_version).to(2)
          .and not_change(delivery, :delivery_method).from("webhook")
       end
     end

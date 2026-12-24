@@ -79,4 +79,20 @@ Rails.application.configure do
   config.active_record.encryption.primary_key = Settings.active_record_encryption.primary_key
   config.active_record.encryption.deterministic_key = Settings.active_record_encryption.deterministic_key
   config.active_record.encryption.key_derivation_salt = Settings.active_record_encryption.key_derivation_salt
+
+  # There's no KMS locally, so generate webhook signing secrets with OpenSSL instead. Each webhook still gets its own
+  # secret, which changes when its version does. forms-admin uses the same key, so locally both apps generate the same
+  # secrets.
+  local_webhook_signing_key = "local-webhook-signing-key"
+  Aws.config[:kms] = {
+    stub_responses: {
+      generate_mac: lambda { |context|
+        {
+          mac: OpenSSL::HMAC.digest("SHA256", local_webhook_signing_key, context.params[:message]),
+          key_id: context.params[:key_id],
+          mac_algorithm: context.params[:mac_algorithm],
+        }
+      },
+    },
+  }
 end

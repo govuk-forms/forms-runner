@@ -11,6 +11,8 @@ aws:
   file_upload_s3_bucket_name: govuk-forms-dev-file-upload
   ses_submission_email_configuration_set_name: bounces_and_complaints_handling_rule
   ses_confirmation_email_configuration_set_name: bounces_and_complaints_handling_rule
+  # Not a real key. KMS is stubbed in development, see config/environments/development.rb
+  webhook_signing_kms_key_id: local-webhook-signing-key
 
 ses_submission_email:
   from_email_address: "local-test@dev.forms.service.gov.uk"

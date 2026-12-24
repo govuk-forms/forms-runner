@@ -287,6 +287,8 @@ namespace :submissions do
                      when :webhook
                        {
                          webhook_url: delivery_configuration.webhook_url,
+                         webhook_endpoint_id: delivery_configuration.webhook_endpoint_id,
+                         webhook_signing_secret_version: delivery_configuration.webhook_signing_secret_version,
                        }
                      else
                        raise "Don't know how to handle delivery method: #{delivery_configuration.delivery_method}"
