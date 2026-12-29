@@ -35,5 +35,21 @@ RSpec.describe SessionCacheStore do
       expect(response.status).to eq 200
       expect(response.headers["set-cookie"]).to be_nil
     end
+
+    it "keeps the id in the session cookie out of cache events" do
+      allow(Rails.logger).to receive(:warn)
+      allow(Sentry).to receive(:capture_exception)
+      session_id = SecureRandom.hex(16)
+      cache_keys = []
+      record_key = ->(*, payload) { cache_keys << payload[:key] }
+
+      ActiveSupport::Notifications.subscribed(record_key, /\Acache_.*\.active_support\z/) do
+        make_request("/save", session_id:)
+        make_request("/reset", session_id:)
+      end
+
+      expect(cache_keys).to include(a_string_including(private_id(session_id)))
+      expect(cache_keys).not_to include(a_string_including(session_id))
+    end
   end
 end

@@ -28,7 +28,10 @@ private
   # Leaves out CacheStore's "_session_id:" prefix, to keep redis-session-store's
   # keys, so that sessions survive a deploy or rollback. This is a private method
   # in Rails, so could change when we upgrade.
+  #
+  # CacheStore also looks sessions up by the id in the cookie. We never store them
+  # under it, so hash it to keep it out of cache events, which Sentry records.
   def cache_key(id)
-    id
+    PRIVATE_SESSION_ID.match?(id) ? id : Rack::Session::SessionId.new(id).private_id
   end
 end
