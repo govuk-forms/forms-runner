@@ -22,7 +22,8 @@ class SendSubmissionBatchJob < ApplicationJob
 
     set_submission_batch_logging_attributes(included_submission: latest_submission, delivery:)
 
-    if form.submission_email.blank?
+    submission_email = delivery.submission_email.presence || form.submission_email
+    if submission_email.blank?
       if mode.preview?
         Rails.logger.info "Skipping sending batch for preview submissions, as the submission email address has not been set"
         return
@@ -31,7 +32,7 @@ class SendSubmissionBatchJob < ApplicationJob
       end
     end
 
-    batch_service = SubmissionBatchService.new(submissions_query: submissions, form:, mode:)
+    batch_service = SubmissionBatchService.new(delivery:, form:, mode:)
 
     message_id = send_email(batch_service, delivery, batch_begin_date)
 

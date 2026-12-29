@@ -1,6 +1,7 @@
 class SubmissionBatchService
-  def initialize(submissions_query:, form:, mode:)
-    @submissions_query = submissions_query
+  def initialize(delivery:, form:, mode:)
+    @delivery = delivery
+    @submissions_query = delivery.submissions
     @form = form
     @mode = mode
   end
@@ -9,13 +10,19 @@ class SubmissionBatchService
     files = build_csv_files do |csv_version|
       SubmissionFilenameGenerator.daily_batch_csv_filename(
         form_name: @form.name,
-        mode: @mode,
+        mode:,
         csv_version:,
         date:,
       )
     end
 
-    mail = SubmissionBatchMailer.daily_submission_batch_email(form: @form, date:, mode: @mode, files:).deliver_now
+    mail = SubmissionBatchMailer.daily_submission_batch_email(
+      delivery:,
+      form:,
+      date:,
+      mode:,
+      files:,
+    ).deliver_now
 
     CurrentJobLoggingAttributes.delivery_reference = mail.message_id
     mail.message_id
@@ -25,7 +32,7 @@ class SubmissionBatchService
     files = build_csv_files do |csv_version|
       SubmissionFilenameGenerator.weekly_batch_csv_filename(
         form_name: @form.name,
-        mode: @mode,
+        mode:,
         csv_version:,
         begin_date: begin_date,
         end_date: end_date,
@@ -33,10 +40,11 @@ class SubmissionBatchService
     end
 
     mail = SubmissionBatchMailer.weekly_submission_batch_email(
-      form: @form,
+      delivery:,
+      form:,
       begin_date:,
       end_date:,
-      mode: @mode,
+      mode:,
       files:,
     ).deliver_now
 
@@ -45,6 +53,8 @@ class SubmissionBatchService
   end
 
 private
+
+  attr_reader :delivery, :form, :mode
 
   def build_csv_files(&block)
     files = {}

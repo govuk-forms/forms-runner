@@ -29,13 +29,13 @@ FactoryBot.define do
     end
 
     trait :daily_email do
-      delivery_method { "email" }
+      email
       delivery_schedule { "daily" }
       formats { %w[csv] }
     end
 
     trait :weekly_email do
-      delivery_method { "email" }
+      email
       delivery_schedule { "weekly" }
       formats { %w[csv] }
     end
