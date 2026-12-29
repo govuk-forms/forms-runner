@@ -101,7 +101,7 @@ module Forms
       page_params = params.fetch(:question, {}).permit(*@step.params)
       if save_and_exit? && no_answer_given?(page_params)
         clear_answer_for_save_and_exit(page_params)
-        return redirect_to save_progress_path(@form.id, @form.form_slug)
+        return redirect_to_save_progress
       end
 
       @step.assign_question_attributes(page_params)
@@ -120,7 +120,7 @@ module Forms
           LogEventService.new(current_context, @step, request, changing_existing_answer, page_params).log_page_save
         end
 
-        return redirect_to save_progress_path(@form.id, @form.form_slug) if save_and_exit? && !@step.exit_page_condition_matches?
+        return redirect_to_save_progress if save_and_exit? && !@step.exit_page_condition_matches?
 
         redirect_post_save
       else
@@ -131,6 +131,12 @@ module Forms
 
     def save_and_exit?
       @form.save_and_return_enabled? && params[:save_and_exit].present?
+    end
+
+    def redirect_to_save_progress
+      session[:save_progress_back_link] = request.path_parameters.except(:locale)
+        .merge(request.query_parameters.slice("changing_existing_answer"))
+      redirect_to save_progress_path(@form.id, @form.form_slug)
     end
 
     def no_answer_given?(page_params)
