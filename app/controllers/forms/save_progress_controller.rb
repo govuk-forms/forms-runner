@@ -112,7 +112,7 @@ module Forms
     end
 
     def render_signed_in(status: :ok)
-      @back_link = continue_path
+      @back_link = session[:save_progress_back_link] || continue_path
       @one_login_email = auth_service.email
       @continue_with_one_login_input ||= ContinueWithOneLoginInput.new
       render :signed_in, status:
