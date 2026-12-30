@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_140039) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -73,6 +73,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.jsonb "welsh_form_document"
     t.string "submission_uuid"
     t.index ["created_at", "form_id", "mode"], name: "index_submissions_on_created_at_and_form_id_and_mode"
+    # TODO: change this to a full index after 2027-01-05
+    t.index ["reference"], name: "index_submissions_on_reference", unique: true, where: "(created_at > '2026-12-06 20:00:00'::timestamp without time zone)"
     t.index ["submission_uuid"], name: "index_submissions_on_submission_uuid", unique: true
   end
 

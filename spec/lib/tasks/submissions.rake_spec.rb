@@ -1004,7 +1004,7 @@ RSpec.describe "submissions.rake", type: :task do
              :sent,
              form_id:,
              created_at: Time.parse("2024-01-01T12:00:00Z"),
-             reference: "ref1"
+             reference: "early_matching_submission"
     end
 
     let!(:late_matching_submission) do
@@ -1012,7 +1012,7 @@ RSpec.describe "submissions.rake", type: :task do
              :sent,
              form_id:,
              created_at: Time.parse("2024-01-01T18:00:00Z"),
-             reference: "ref2"
+             reference: "late_matching_submission"
     end
 
     let!(:non_matching_submission_different_form) do
@@ -1020,7 +1020,7 @@ RSpec.describe "submissions.rake", type: :task do
              :sent,
              form_id: other_form_id,
              created_at: Time.parse("2024-01-01T12:00:00Z"),
-             reference: "ref3"
+             reference: "non_matching_submission_different_form"
     end
 
     let!(:non_matching_submission_different_time) do
@@ -1028,7 +1028,7 @@ RSpec.describe "submissions.rake", type: :task do
              :sent,
              form_id:,
              created_at: Time.parse("2023-12-31T23:59:59Z"),
-             reference: "ref4"
+             reference: "non_matching_submission_different_time"
     end
 
     context "with valid arguments" do
@@ -1165,7 +1165,7 @@ RSpec.describe "submissions.rake", type: :task do
              :sent,
              form_id:,
              created_at: Time.parse("2024-01-02T12:00:00Z"),
-             reference: "ref1"
+             reference: "batched_submission"
     end
 
     let(:another_batched_submission) do
@@ -1173,7 +1173,7 @@ RSpec.describe "submissions.rake", type: :task do
              :sent,
              form_id:,
              created_at: Time.parse("2024-01-01T13:00:00Z"),
-             reference: "ref3"
+             reference: "another_batched_submission"
     end
 
     let!(:daily_batch_delivery) do
@@ -1199,7 +1199,7 @@ RSpec.describe "submissions.rake", type: :task do
                           :sent,
                           form_id:,
                           created_at: Time.parse("2024-01-03T12:00:00Z"),
-                          reference: "ref1"
+                          reference: "next_day_batch_delivery"
       create :delivery,
              :daily_scheduled_delivery,
              :failed,
