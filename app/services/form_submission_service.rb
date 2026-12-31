@@ -125,6 +125,8 @@ private
     when "webhook"
       {
         webhook_url: delivery_configuration.webhook_url,
+        webhook_endpoint_id: delivery_configuration.webhook_endpoint_id,
+        webhook_signing_secret_version: delivery_configuration.webhook_signing_secret_version,
         delivery_reference: "msg_#{SecureRandom.uuid}",
       }
     else

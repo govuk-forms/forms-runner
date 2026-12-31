@@ -39,13 +39,20 @@ class WebhookClient
     SsrfFilter::UnresolvedHostname,
   ].freeze
 
-  def initialize(url:)
+  SIGNING_SECRET_PREFIX = "whsec_".freeze
+
+  def initialize(url:, signing_secret:)
     @uri = URI.parse(url)
 
     raise ArgumentError, "Webhook URL must use HTTPS" unless @uri.is_a?(URI::HTTPS)
+    raise ArgumentError, "Signing secret must start with #{SIGNING_SECRET_PREFIX}" unless signing_secret&.start_with?(SIGNING_SECRET_PREFIX)
+
+    @signing_key = Base64.strict_decode64(signing_secret.delete_prefix(SIGNING_SECRET_PREFIX))
   end
 
   def post(body:, message_id:)
+    timestamp = Time.current.to_i.to_s
+
     response = Timeout.timeout(TOTAL_TIMEOUT_SECONDS) do
       send_request(
         body:,
@@ -55,7 +62,8 @@ class WebhookClient
           # Zlib::Error if it's malformed
           "Accept-Encoding" => "identity",
           "webhook-id" => message_id,
-          "webhook-timestamp" => Time.current.to_i.to_s,
+          "webhook-timestamp" => timestamp,
+          "webhook-signature" => signature(body:, message_id:, timestamp:),
         },
       )
     end
@@ -72,6 +80,13 @@ class WebhookClient
   end
 
 private
+
+  # A Standard Webhooks signature (https://www.standardwebhooks.com/): an HMAC-SHA256 of the message ID, timestamp and
+  # body, keyed with the decoded secret. Signing the timestamp lets receivers reject old requests that are replayed.
+  def signature(body:, message_id:, timestamp:)
+    signed_content = "#{message_id}.#{timestamp}.#{body}"
+    "v1,#{Base64.strict_encode64(OpenSSL::HMAC.digest('SHA256', @signing_key, signed_content))}"
+  end
 
   # SsrfFilter refuses to connect to private and reserved addresses, and connects to the address it checked, so the
   # host can't resolve to a different one when Net::HTTP looks it up again
